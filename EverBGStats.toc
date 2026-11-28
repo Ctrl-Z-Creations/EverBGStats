@@ -1,0 +1,16 @@
+## Interface: 16001
+## Title: EverBGStats
+## Notes: Battleground history and stats: every match saved, a weekly report card, records, honor, rank and battleground reputation tracking. Type /bgs to open.
+## Version: @project-version@
+## Author: Seth Sullivan
+## IconTexture: Interface\Icons\Ability_DualWield
+## X-Author-Team: Ctrl+Z Creations
+## X-Website: https://github.com/Ctrl-Z-Creations/EverBGStats
+## SavedVariables: EverBGStatsDB
+
+Core.lua
+Stats.lua
+Recorder.lua
+UI.lua
+Minimap.lua
+Season.lua

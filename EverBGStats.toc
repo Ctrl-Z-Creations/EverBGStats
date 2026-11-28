@@ -7,6 +7,7 @@
 ## X-Author-Team: Ctrl+Z Creations
 ## X-Website: https://github.com/Ctrl-Z-Creations/EverBGStats
 ## X-Curse-Project-ID: 1837498
+## X-Wago-ID: QN5JoP6B
 ## SavedVariables: EverBGStatsDB
 
 Core.lua

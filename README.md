@@ -12,6 +12,18 @@ By [Ctrl+Z Creations](https://github.com/Ctrl-Z-Creations).
 
 Get it from CurseForge or Wago, or download the zip from [Releases](https://github.com/Ctrl-Z-Creations/EverBGStats/releases) and unzip it into your WoW: Forever `Interface\AddOns` folder.
 
+## Screenshots
+
+![EverBGStats overview](https://raw.githubusercontent.com/Ctrl-Z-Creations/EverBGStats/main/media/EverBGStats_1.jpg)
+
+![Weekly Report](https://raw.githubusercontent.com/Ctrl-Z-Creations/EverBGStats/main/media/EverBGStats_2.jpg)
+
+![Match History](https://raw.githubusercontent.com/Ctrl-Z-Creations/EverBGStats/main/media/EverBGStats_3.jpg)
+
+![Your Records](https://raw.githubusercontent.com/Ctrl-Z-Creations/EverBGStats/main/media/EverBGStats_4.jpg)
+
+![Honor, Rank & Rep](https://raw.githubusercontent.com/Ctrl-Z-Creations/EverBGStats/main/media/EverBGStats_5.jpg)
+
 ---
 
 ![What It Tracks](https://raw.githubusercontent.com/Ctrl-Z-Creations/EverBGStats/main/media/What_It_Tracks.png)

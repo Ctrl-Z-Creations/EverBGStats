@@ -1446,9 +1446,9 @@ local ARROW_GAP = 14 -- room for the sort arrow
 -- { header, width, justify, sort key }
 local COLS = {
 	{ "Date", 90, "LEFT", function(m) return m.t end },
-	{ "Battleground", 132, "LEFT", function(m) return m.map or "" end },
+	{ "Battleground", 124, "LEFT", function(m) return m.map or "" end },
 	{ "Character", 110, "LEFT", function(m) return m.name or "" end },
-	{ "Result", 58, "CENTER", function(m) return m.result == "W" and 2 or (m.result == "D" and 1 or 0) end },
+	{ "Result", 66, "CENTER", function(m) return m.result == "W" and 2 or (m.result == "D" and 1 or 0) end },
 	{ "KB", 44, "RIGHT", function(m) return m.kb or 0 end },
 	{ "HK", 48, "RIGHT", function(m) return m.hk or 0 end },
 	{ "Deaths", 60, "RIGHT", function(m) return m.deaths or 0 end },
@@ -1599,7 +1599,7 @@ local function BuildHistory(p)
 			h.text:SetPoint("RIGHT", h, "LEFT", c[2] - ARROW_GAP + 2, 0)
 		else
 			h.text:SetPoint("LEFT", 6, 0)
-			if c[3] == "CENTER" then h.text:SetWidth(c[2] - ARROW_GAP - 4) end
+			-- centered headers (Result) keep their natural width so the label never truncates
 		end
 		h.arrow:SetPoint("LEFT", h.text, "RIGHT", 1, -2)
 		local hlt = h:CreateTexture(nil, "HIGHLIGHT"); hlt:SetAllPoints(); hlt:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.10)
@@ -1655,7 +1655,9 @@ local function BuildHistory(p)
 		table.sort(view, function(a, b) return a.t < b.t end)
 		BGS.ShowExport(view, not HistoryIsDefault(p) and "current History filters" or nil)
 	end)
-	p.footer:SetPoint("BOTTOMLEFT", 4, 0)
+	-- Horde: lift the footer above the gnome skull in the bottom-left corner
+	local horde = War() and FacKey() == "Horde"
+	p.footer:SetPoint("BOTTOMLEFT", 4, horde and 16 or 0)
 	p.footer:SetWidth(620); p.footer:SetJustifyH("LEFT"); p.footer:SetWordWrap(false)
 	p.empty = Text(p, "GameFontDisable")
 	p.empty:SetPoint("CENTER")
@@ -3738,6 +3740,7 @@ local function WarFrame()
 		f:SetTitle("EverBGStats")
 		local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
 		close:SetPoint("TOPRIGHT", -8, -8)
+		close:SetScript("OnClick", function() f:Hide() end) -- the template's HideUIPanel is blocked in combat
 	end
 	-- metal line under the tabs, fading out at both ends
 	for side = 0, 1 do
@@ -3820,8 +3823,87 @@ local function WarTabs()
 	return true
 end
 
-local BUILD = { weekly = BuildWeekly, history = BuildHistory, records = BuildRecords, honor = BuildHonor }
-local REFRESH = { weekly = RefreshWeekly, history = RefreshHistory, records = RefreshRecords, honor = RefreshHonor }
+-- ---------- Settings page (gear button next to the character filter) ----------
+-- Most of these were slash commands only. Values and changes live in Settings.lua (BGS.SetSetting),
+-- shared with the Options > AddOns entry.
+local function BuildSettings(p)
+	p.rows = {}
+	local head = Text(p, "GameFontNormalLarge", GOLD[1], GOLD[2], GOLD[3])
+	head:SetPoint("TOPLEFT", TopIndent(), -2); head:SetText("Settings")
+	local CW = 424
+	local function card(x, title)
+		local c = Panel(p, CW, 100, title)
+		c:SetPoint("TOPLEFT", x, -34)
+		c.y = -46
+		return c
+	end
+	-- one setting: a label, a row of choice buttons, an optional note under them
+	local function row(c, key, label, choices, bw, note)
+		local l = Text(c, "GameFontHighlight")
+		l:SetPoint("TOPLEFT", 16, c.y - 5)
+		l:SetWidth(148); l:SetJustifyH("LEFT"); l:SetWordWrap(false)
+		l:SetText(label)
+		local r = { label = l, btns = {} }
+		for i, ch in ipairs(choices) do
+			local b = FilterButton(c, ch[2], bw, 24)
+			b:SetPoint("TOPLEFT", 168 + (i - 1) * (bw + 6), c.y)
+			b.value = ch[1]
+			b:SetScript("OnClick", function()
+				pcall(PlaySound, SOUNDKIT and SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON or 856)
+				BGS.SetSetting(key, ch[1])
+			end)
+			r.btns[i] = b
+		end
+		if note then
+			r.note = Text(c, "GameFontHighlightSmall", DIM[1], DIM[2], DIM[3])
+			r.note:SetPoint("TOPLEFT", 168, c.y - 30)
+			r.note:SetWidth(CW - 184); r.note:SetJustifyH("LEFT"); r.note:SetWordWrap(true)
+			r.note:SetText(note)
+			local nh = r.note:GetStringHeight() or 0
+			c.y = c.y - 30 - math.max(14, nh) - 14
+		else
+			c.y = c.y - 38
+		end
+		p.rows[key] = r
+		return r
+	end
+
+	local g = card(0, "General")
+	row(g, "minimap", "Minimap button", { { "show", "Shown" }, { "hide", "Hidden" } }, 112)
+	row(g, "popup", "Weekly popup", { { "on", "On" }, { "off", "Off" } }, 112,
+		"Last week's report card, the first time you log in after the weekly reset.")
+	row(g, "chat", "Chat summary", { { "on", "On" }, { "off", "Off" } }, 112,
+		"One line in chat after each match: result, kills, honor and Rank Points.")
+	row(g, "scale", "Window size", BGS.SCALES, 76)
+	row(g, "pos", "Window position", { { "reset", "Reset to Center" } }, 152)
+	local hint = Text(g, "GameFontHighlightSmall", DIM[1], DIM[2], DIM[3])
+	hint:SetPoint("TOPLEFT", 16, g.y - 6)
+	hint:SetText("Type |cffe8b04b/bgs help|r in chat for every command.")
+	g:SetHeight(-g.y + 32)
+
+	local k = card(CW + 12, "Look")
+	row(k, "glow", "Window effects", { { "on", "On" }, { "off", "Off" } }, 112,
+		"Staff glows, embers and the blade star on the war table. Changes apply after a reload.")
+	p.reload = ActionButton(k, "Reload Now", 112, 22)
+	p.reload:SetPoint("TOPLEFT", 168, k.y - 2)
+	p.reload:SetScript("OnClick", function() ReloadUI() end)
+	k.y = k.y - 34
+	local lh = Text(k, "GameFontHighlightSmall", DIM[1], DIM[2], DIM[3])
+	lh:SetPoint("TOPLEFT", 16, k.y - 6)
+	lh:SetText("Also in |cffe8b04bOptions > AddOns > EverBGStats|r.")
+	k:SetHeight(-k.y + 32)
+end
+
+local function RefreshSettings(p)
+	local val = BGS.SettingValues()
+	for key, r in pairs(p.rows) do
+		for _, b in ipairs(r.btns) do b:SetActive(val[key] == b.value) end
+	end
+	p.reload:SetShown(BGS.GlowPending())
+end
+
+local BUILD = { weekly = BuildWeekly, history = BuildHistory, records = BuildRecords, honor = BuildHonor, settings = BuildSettings }
+local REFRESH = { weekly = RefreshWeekly, history = RefreshHistory, records = RefreshRecords, honor = RefreshHonor, settings = RefreshSettings }
 
 local function BuildMain()
 	local padX, padB = 0, 0
@@ -3830,6 +3912,8 @@ local function BuildMain()
 	main = WarFrame() -- the War Table look is the only window style
 	main.padX, main.padB = padX, padB
 	main:SetSize(WAR_W, WAR_H)
+	main:SetScale(BGS.db.scale or 1) -- Settings > Window size
+	BGS.glowAtBuild = (BGS.db.glow ~= false) -- effects are drawn once; a change shows "Reload Now"
 	main:SetFrameStrata("HIGH")
 	main:SetToplevel(true)
 	main:SetClampedToScreen(true)
@@ -3853,6 +3937,30 @@ local function BuildMain()
 	main.filter:SetPoint("TOPRIGHT", -26 - padX, -54)
 	main.filter:SetScript("OnClick", function(self) ShowFilterMenu(self) end)
 	main:HookScript("OnHide", function() if menu then menu:Hide() end end)
+
+	-- gear: opens the Settings page inside the window (click again to go back)
+	main.gear = FilterButton(main, "", 30, 24)
+	main.gear:SetPoint("RIGHT", main.filter, "LEFT", -6, 0)
+	local gi = main.gear:CreateTexture(nil, "OVERLAY")
+	gi:SetSize(16, 16); gi:SetPoint("CENTER")
+	local gear = "Interface\\Icons\\INV_Misc_Gear_01"
+	if GetFileIDFromPath then
+		local ok, id = pcall(GetFileIDFromPath, "Interface\\Buttons\\UI-OptionsButton")
+		if ok and id and id ~= 0 then gear = "Interface\\Buttons\\UI-OptionsButton" end
+	end
+	gi:SetTexture(gear)
+	main.gear:SetScript("OnClick", function()
+		pcall(PlaySound, SOUNDKIT and SOUNDKIT.IG_CHARACTER_INFO_TAB or 841)
+		if current == "settings" then BGS.Show(BGS.settingsBack or "weekly")
+		else BGS.settingsBack = current; BGS.Show("settings") end
+	end)
+	main.gear:SetScript("OnEnter", function(self)
+		GameTooltip:SetOwner(self, "ANCHOR_BOTTOMLEFT")
+		GameTooltip:AddLine("Settings")
+		GameTooltip:AddLine("Minimap button, weekly popup, chat summary, window size and effects.", 1, 1, 1, true)
+		GameTooltip:Show()
+	end)
+	main.gear:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
 	WarTabs()
 
@@ -3883,8 +3991,9 @@ function BGS.Refresh()
 	if main.native then pcall(function() main:SetTitle("EverBGStats") end) end
 	for key, p in pairs(panels) do
 		p:SetShown(key == current)
-		tabs[key]:SetActive(key == current)
+		if tabs[key] then tabs[key]:SetActive(key == current) end
 	end
+	if main.gear then main.gear:SetActive(current == "settings") end
 	local intro = main.wartable and BGS.warIntro and current ~= "weekly" -- Weekly runs its own intro
 	local ok, err = pcall(REFRESH[current], panels[current])
 	if not ok then BGS.Print("display error: " .. tostring(err)) end
@@ -4040,6 +4149,7 @@ function BGS.ShowExport(list, note)
 		f.info:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -6)
 		local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
 		close:SetPoint("TOPRIGHT", 2, 2)
+		close:SetScript("OnClick", function() f:Hide() end)
 		local bg = Box(f, 0.02, 0.02, 0.03, 1)
 		bg:SetPoint("TOPLEFT", 14, -64)
 		bg:SetPoint("BOTTOMRIGHT", -14, 44)

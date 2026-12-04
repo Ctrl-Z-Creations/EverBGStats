@@ -10,9 +10,15 @@
 ## X-Wago-ID: QN5JoP6B
 ## SavedVariables: EverBGStatsDB
 
+Libs\LibStub\LibStub.lua
+Libs\CallbackHandler-1.0\CallbackHandler-1.0.lua
+Libs\LibDataBroker-1.1\LibDataBroker-1.1.lua
+Libs\LibDBIcon-1.0\LibDBIcon-1.0.lua
+
 Core.lua
 Stats.lua
 Recorder.lua
 UI.lua
 Minimap.lua
 Season.lua
+Settings.lua

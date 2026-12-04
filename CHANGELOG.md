@@ -1,5 +1,13 @@
 # EverBGStats
 
+## v1.1.0
+
+- **Settings page:** click the new gear next to the character menu, or type `/bgs settings`. You can change the minimap button, weekly report popup, chat summary, window size, window position and window effects there. The same options are also in Options → AddOns → EverBGStats.
+- **Minimap button** now uses LibDBIcon, so SexyMap, square minimaps, button bags and broker bars can find and skin it. It stays where you had it.
+- The History table's **Result** header is no longer cut off.
+- On Horde, the History footer no longer hides behind the skull in the corner.
+- The window's close button (X) now works in combat.
+
 ## v1.0.0
 
 - First public release for WoW: Forever.

@@ -89,6 +89,9 @@ Every match, newest first.
   - A standing bar for every battleground faction, with "about N matches to Honored" at your current pace
   - **Rewards** at each standing, with icons, item level brackets, prices and tooltips. Silverwing Sentinels, The League of Arathor and Stormpike Guard come with built-in lists. For any quartermaster, just open their window once and the addon saves or updates that list, so it keeps up with patches.
 
+### Settings
+Click the **gear** next to the character menu (or type `/bgs settings`) for your options: the minimap button, the weekly report popup, the chat summary after each match, window size, resetting the window's position, and the window's glow and ember effects. The same options are in the game's **Options → AddOns → EverBGStats**.
+
 ### Your characters
 The character menu at the top right filters the window to one character or all of them. It starts on the character you're playing. Honor, Rank & Rep always shows the character you're on, because honor and rank are per character.
 
@@ -100,6 +103,7 @@ The character menu at the top right filters the window to one character or all o
 |---|---|
 | `/bgs` or `/everbgstats` | Open or close the window |
 | `/bgs week` · `history` · `records` · `honor` | Open a specific tab |
+| `/bgs settings` | Open the Settings page |
 | `/bgs export` | Open the export window |
 | `/bgs reset` | Delete data for one character or everything (asks first) |
 | `/bgs popup` | Turn the weekly report popup on or off |
@@ -144,6 +148,7 @@ World of Warcraft\_forever_\WTF\Account\<YOUR ACCOUNT>\SavedVariables\EverBGStat
 ## Good to know
 
 - **Both factions.** Alliance and Horde each get their own art, banners, rank titles and battleground factions.
+- **Works with minimap addons.** The minimap button uses LibDBIcon, so SexyMap, square minimaps, button bags and broker bars can find, skin and place it.
 - **Other players' specs aren't available.** The game only gives their class, so specs are shown for you only.
 - **The Rank Points Lab leaves out capped matches.** Matches where you'd reached the weekly cap would drag the averages down, so they don't count. Holiday bonuses are picked up from the game's chat messages, so they're only split out on English clients.
 
@@ -160,6 +165,8 @@ EverBGStats is free and made by me, Sylverbenry of Ctrl+Z Creations. If it's ear
 ## Credits
 
 A big shout-out to **Hermann S Designs** for the **Goodmountain** font and its World of Warcraft-inspired icons, used in the images on this page: **https://github.com/Hermann-S-Designs/Goodmountain**
+
+The minimap button uses **LibStub**, **CallbackHandler-1.0**, **LibDataBroker-1.1** and **LibDBIcon-1.0**, included in the `Libs` folder under their own licenses.
 
 ## Disclaimer
 

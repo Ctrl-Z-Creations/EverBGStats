@@ -422,6 +422,8 @@ SlashCmdList.EVERBGSTATS = function(msg)
 		local p = BGS.db.pending
 		BGS.Print(string.format("%d matches saved. In progress: %s", #BGS.db.matches,
 			p and (p.map or "?") or "none"))
+	elseif cmd == "settings" or cmd == "options" or cmd == "config" then
+		BGS.Show("settings")
 	elseif cmd == "glow" then
 		if BGS.GlowCommand then BGS.GlowCommand(arg) end
 	elseif cmd == "export" then
@@ -432,6 +434,6 @@ SlashCmdList.EVERBGSTATS = function(msg)
 		BGS.debug = not BGS.debug
 		BGS.Print("debug " .. (BGS.debug and "on" or "off"))
 	else
-		BGS.Print("/bgs - open | week | history | records | honor | export | reset | popup | chat | minimap | glow on|off | season N | status")
+		BGS.Print("/bgs - open | week | history | records | honor | settings | export | reset | popup | chat | minimap | glow on|off | season N | status")
 	end
 end

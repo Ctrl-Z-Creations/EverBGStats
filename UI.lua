@@ -3039,8 +3039,16 @@ do
 		end
 		rw.hint:SetText(name and "Visit the quartermaster anytime to update this list." or "")
 		if fr then
-			rw.note:SetText(string.format("%s, %s  -  %s %s", fr.npc or "Quartermaster", fr.zone or "?",
-				fr.builtin and "built-in list," or "scanned", date("%b %d", fr.at or time())))
+			-- longest version that fits: with the zone, then without it (long NPC + zone names truncated)
+			local npc, when = fr.npc or "Quartermaster", date("%b %d", fr.at or time())
+			local how = fr.builtin and "built-in list," or "scanned"
+			local full = string.format("%s, %s  -  %s %s", npc, fr.zone or "?", how, when)
+			rw.note:SetText(full)
+			local ok, w = pcall(rw.note.GetUnboundedStringWidth, rw.note)
+			if not ok or type(w) ~= "number" then ok, w = pcall(rw.note.GetStringWidth, rw.note) end
+			if ok and type(w) == "number" and w > (rw.note:GetWidth() or 396) then
+				rw.note:SetText(string.format("%s  -  %s %s", npc, how, when))
+			end
 		else
 			rw.note:SetText("")
 		end

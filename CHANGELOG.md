@@ -1,5 +1,10 @@
 # EverBGStats
 
+## v1.1.1
+
+- **Darkspear Islands rewards (Alliance):** the Theramore Expeditionary Force quartermaster's full list (Bryanna Embreeze, The Barrens) is now built in, so Honor, Rank & Rep > Reputation shows all 53 rewards before you ever visit her. Visiting her still updates the list.
+- The source line under the Rewards list no longer gets cut off for quartermasters with long names (the zone is dropped when it doesn't fit).
+
 ## v1.1.0
 
 - **Settings page:** click the new gear next to the character menu, or type `/bgs settings`. You can change the minimap button, weekly report popup, chat summary, window size, window position and window effects there. The same options are also in Options → AddOns → EverBGStats.

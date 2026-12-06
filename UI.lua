@@ -4,7 +4,12 @@ local BGS = ns.BGS
 local S = BGS.Stats
 local Num, Pct, Dur, Hours, Ratio = BGS.Num, BGS.Pct, BGS.Dur, BGS.Hours, BGS.Ratio
 
-local W, H = 900, 660
+-- WIDEN: extra window width (v1.1.2). Panels are PW wide; half panels HALF; their inner rows HIN.
+local WIDEN = 60
+local W, H = 900 + WIDEN, 660
+local PW = 860 + WIDEN
+local HALF = 424 + WIDEN / 2
+local HIN = 396 + WIDEN / 2
 local GOLD = { 0.91, 0.69, 0.29 }
 local GOOD, BAD, DIM = { 0.3, 0.9, 0.35 }, { 1, 0.35, 0.3 }, { 0.55, 0.55, 0.6 }
 local WHITE8 = "Interface\\Buttons\\WHITE8x8"
@@ -1269,7 +1274,7 @@ local function BuildWeekly(p)
 	p.hero = Hero(p, 260, areaH)
 	p.hero:SetPoint("TOPLEFT", 0, top)
 	p.tiles = {}
-	local cw, ch = 288, math.floor((areaH - 36) / 4)
+	local cw, ch = 288 + WIDEN / 2, math.floor((areaH - 36) / 4)
 	for i, def in ipairs(TILES) do
 		local col, row = (i - 1) % 2, math.floor((i - 1) / 2)
 		local c = Card(p, cw, ch, 48)
@@ -1440,23 +1445,29 @@ end
 -- =====================================================================
 -- History tab
 -- =====================================================================
+-- History list only: 1,000,000 and up as "1.23M" so it fits the column (scoreboard + Export keep full numbers)
+local function ShortNum(n)
+	if n and n >= 1000000 then return string.format("%.2fM", n / 1000000) end
+	return Num(n)
+end
+
 local ROWS, ROW_H = 22, 21
 local TOP = 32 -- filter bar height
 local ARROW_GAP = 14 -- room for the sort arrow
 -- { header, width, justify, sort key }
 local COLS = {
-	{ "Date", 90, "LEFT", function(m) return m.t end },
+	{ "Date", 100, "LEFT", function(m) return m.t end },
 	{ "Battleground", 124, "LEFT", function(m) return m.map or "" end },
-	{ "Character", 110, "LEFT", function(m) return m.name or "" end },
-	{ "Result", 66, "CENTER", function(m) return m.result == "W" and 2 or (m.result == "D" and 1 or 0) end },
+	{ "Character", 116, "LEFT", function(m) return m.name or "" end },
+	{ "Result", 62, "CENTER", function(m) return m.result == "W" and 2 or (m.result == "D" and 1 or 0) end },
 	{ "KB", 44, "RIGHT", function(m) return m.kb or 0 end },
 	{ "HK", 48, "RIGHT", function(m) return m.hk or 0 end },
-	{ "Deaths", 60, "RIGHT", function(m) return m.deaths or 0 end },
-	{ "Damage", 72, "RIGHT", function(m) return m.dmg or 0 end },
-	{ "Healing", 70, "RIGHT", function(m) return m.heal or 0 end },
-	{ "Honor", 60, "RIGHT", function(m) return m.honor or 0 end },
-	{ "Rep", 56, "RIGHT", function(m) local r = RepInfo(m) return r and r.total or -1e9 end },
-	{ "Length", 60, "RIGHT", function(m) return m.duration or 0 end },
+	{ "Deaths", 62, "RIGHT", function(m) return m.deaths or 0 end },
+	{ "Damage", 78, "RIGHT", function(m) return m.dmg or 0 end },
+	{ "Healing", 76, "RIGHT", function(m) return m.heal or 0 end },
+	{ "Honor", 64, "RIGHT", function(m) return m.honor or 0 end },
+	{ "Rep", 76, "RIGHT", function(m) local r = RepInfo(m) return r and r.total or -1e9 end },
+	{ "Length", 70, "RIGHT", function(m) return m.duration or 0 end },
 }
 
 local function MakeRow(parent, y, font)
@@ -1715,15 +1726,15 @@ local function BuildHistory(p)
 		row.bg:SetAllPoints()
 		row.cells = {}
 		-- three objective columns: Darkspear Islands has flags and bases
-		local widths = { 196, 44, 44, 56, 76, 76, 60, 94, 94, 94 }
+		local widths = { 220, 44, 44, 56, 84, 84, 64, 99, 99, 99 }
 		local x = 6
 		if War() and i > 0 then
 			row.fac = row:CreateTexture(nil, "ARTWORK")
 			row.fac:SetSize(14, 14); row.fac:SetPoint("LEFT", 4, 0)
 			x = 22
-			widths = { 180, 44, 44, 56, 76, 76, 60, 94, 94, 94 }
+			widths = { 204, 44, 44, 56, 84, 84, 64, 99, 99, 99 }
 		elseif War() then
-			x = 22; widths = { 180, 44, 44, 56, 76, 76, 60, 94, 94, 94 }
+			x = 22; widths = { 204, 44, 44, 56, 84, 84, 64, 99, 99, 99 }
 		end
 		for c, w in ipairs(widths) do
 			local fs = Text(row, i == 0 and "GameFontNormalSmall" or "GameFontHighlightSmall")
@@ -1751,7 +1762,7 @@ local function RowValues(m)
 	end
 	return {
 		date("%m/%d %H:%M", m.t), m.map or "?", BGS.ClassText(m.class, BGS.Short(m.name)), res,
-		Num(m.kb), Num(m.hk), Num(m.deaths), Num(m.dmg), Num(m.heal), Num(m.honor), repText, Dur(m.duration),
+		Num(m.kb), Num(m.hk), Num(m.deaths), ShortNum(m.dmg), ShortNum(m.heal), Num(m.honor), repText, Dur(m.duration),
 	}
 end
 
@@ -1894,11 +1905,11 @@ local function BuildRecords(p)
 
 	-- Favorites: hero (most played character) + 2x3 cards
 	local fav = CreateFrame("Frame", nil, p)
-	fav:SetPoint("TOPLEFT", 0, top); fav:SetSize(860, areaH)
+	fav:SetPoint("TOPLEFT", 0, top); fav:SetSize(PW, areaH)
 	fav.hero = Hero(fav, 260, areaH)
 	fav.hero:SetPoint("TOPLEFT")
 	fav.cards = {}
-	local cw, ch = 288, math.floor((areaH - 24) / 3)
+	local cw, ch = 288 + WIDEN / 2, math.floor((areaH - 24) / 3)
 	for i = 1, 6 do
 		local col, row = (i - 1) % 2, math.floor((i - 1) / 2)
 		local c = Card(fav, cw, ch, 60)
@@ -1909,9 +1920,9 @@ local function BuildRecords(p)
 
 	-- Personal bests: 3x4 grid of clickable cards
 	local bests = CreateFrame("Frame", nil, p)
-	bests:SetPoint("TOPLEFT", 0, top); bests:SetSize(860, areaH)
+	bests:SetPoint("TOPLEFT", 0, top); bests:SetSize(PW, areaH)
 	bests.cards = {}
-	local bw, bh = math.floor((860 - 24) / 3), math.floor((areaH - 36) / 4)
+	local bw, bh = math.floor((PW - 24) / 3), math.floor((areaH - 36) / 4)
 	for i = 1, 12 do
 		local col, row = (i - 1) % 3, math.floor((i - 1) / 3)
 		local c = Card(bests, bw, bh, 48)
@@ -1922,7 +1933,7 @@ local function BuildRecords(p)
 
 	-- Objectives: one card per battleground objective seen (flags, bases, towers, graveyards...)
 	local objs = CreateFrame("Frame", nil, p)
-	objs:SetPoint("TOPLEFT", 0, top); objs:SetSize(860, areaH)
+	objs:SetPoint("TOPLEFT", 0, top); objs:SetSize(PW, areaH)
 	objs.cards = {}
 	for i = 1, 12 do
 		local col, row = (i - 1) % 3, math.floor((i - 1) / 3)
@@ -1938,7 +1949,7 @@ local function BuildRecords(p)
 
 	-- Lifetime: hero (record + win/loss bar) + 2x4 cards
 	local life = CreateFrame("Frame", nil, p)
-	life:SetPoint("TOPLEFT", 0, top); life:SetSize(860, areaH)
+	life:SetPoint("TOPLEFT", 0, top); life:SetSize(PW, areaH)
 	life.hero = Hero(life, 260, areaH)
 	life.hero:SetPoint("TOPLEFT")
 	life.cards = {}
@@ -2225,16 +2236,16 @@ local function BuildHonor(p)
 		x = x + 138
 	end
 	local ov = CreateFrame("Frame", nil, p)
-	ov:SetPoint("TOPLEFT", 0, -34); ov:SetSize(860, 530)
+	ov:SetPoint("TOPLEFT", 0, -34); ov:SetSize(PW, 530)
 	p.ov = ov
 	local left = Box(ov, 0.1, 0.11, 0.16, 1)
 	Inset(left)
 	left:SetPoint("TOPLEFT", 0, 0)
-	left:SetSize(424, 250)
+	left:SetSize(HALF, 250)
 	local right = Box(ov, 0.1, 0.11, 0.16, 1)
 	Inset(right)
 	right:SetPoint("TOPLEFT", left, "TOPRIGHT", 12, 0)
-	right:SetSize(424, 530)
+	right:SetSize(HALF, 530)
 	p.left, p.right = left, right
 
 	local t1 = Text(left, "GameFontNormal", GOLD[1], GOLD[2], GOLD[3])
@@ -2242,9 +2253,9 @@ local function BuildHonor(p)
 	TitleRibbon(left, t1)
 	p.who = Text(p, "GameFontHighlightSmall", DIM[1], DIM[2], DIM[3])
 	p.who:SetPoint("TOPRIGHT", p, "TOPRIGHT", 0, -6)
-	p.who:SetWidth(860 - TopIndent() - 3 * 138 - 8); p.who:SetJustifyH("RIGHT"); p.who:SetWordWrap(false)
+	p.who:SetWidth(PW - TopIndent() - 3 * 138 - 8); p.who:SetJustifyH("RIGHT"); p.who:SetWordWrap(false)
 	left.held = Label(left, "Honor held"); left.held:SetPoint("TOPLEFT", 14, -40)
-	left.bar = Bar(left, 396, 20); left.bar:SetPoint("TOPLEFT", 14, -56)
+	left.bar = Bar(left, HIN, 20); left.bar:SetPoint("TOPLEFT", 14, -56)
 	left.capNote = Text(left, "GameFontHighlightSmall"); left.capNote:SetPoint("TOPLEFT", left.bar, "BOTTOMLEFT", 0, -4)
 	left.stats = {}
 	for i = 1, 4 do
@@ -2261,7 +2272,7 @@ local function BuildHonor(p)
 	local farm = Box(ov, 0.1, 0.11, 0.16, 1)
 	Inset(farm)
 	farm:SetPoint("TOPLEFT", left, "BOTTOMLEFT", 0, -12)
-	farm:SetSize(424, 530 - 250 - 12)
+	farm:SetSize(HALF, 530 - 250 - 12)
 	p.farm = farm
 	local ft = Text(farm, "GameFontNormal", GOLD[1], GOLD[2], GOLD[3])
 	ft:SetPoint("TOPLEFT", 14, -12); ft:SetText("Best Battleground to Farm")
@@ -2277,7 +2288,7 @@ local function BuildHonor(p)
 		r:SetBackdrop({ bgFile = WHITE8, edgeFile = WHITE8, edgeSize = 1 })
 		r:SetBackdropColor(unpack(main.native and { 0.12, 0.095, 0.07, 1 } or { 0.13, 0.14, 0.19, 1 }))
 		r:SetBackdropBorderColor(unpack(main.native and { 0.30, 0.24, 0.17, 1 } or { 0.24, 0.24, 0.28, 1 }))
-		r:SetSize(396, 68)
+		r:SetSize(HIN, 68)
 		r:SetPoint("TOPLEFT", 14, -40 - (i - 1) * 76)
 		r.accent = r:CreateTexture(nil, "ARTWORK")
 		r.accent:SetPoint("TOPLEFT", 1, -1); r.accent:SetPoint("BOTTOMLEFT", 1, 1); r.accent:SetWidth(3)
@@ -2338,7 +2349,7 @@ local function BuildHonor(p)
 		right.rank:ClearAllPoints(); right.rank:SetPoint("TOPLEFT", 88, -40)
 	end
 	right.rankSub = Label(right, ""); right.rankSub:SetPoint("TOPLEFT", right.rank, "BOTTOMLEFT", 0, -4)
-	right.bar = Bar(right, 396, 20); right.bar:SetPoint("TOPLEFT", 14, -98)
+	right.bar = Bar(right, HIN, 20); right.bar:SetPoint("TOPLEFT", 14, -98)
 	if War() then local fc = FAC_COLOR[FacKey()]; right.bar.bar:SetStatusBarColor(fc[1], fc[2], fc[3]) end
 	right.next = Text(right, "GameFontHighlightSmall"); right.next:SetPoint("TOPLEFT", right.bar, "BOTTOMLEFT", 0, -4)
 	right.stats = {}
@@ -2352,10 +2363,10 @@ local function BuildHonor(p)
 		l:SetPoint("TOPLEFT", v, "BOTTOMLEFT", 0, -3)
 		right.stats[i] = { v = v, l = l }
 	end
-	right.cap = Text(right, "GameFontHighlight"); right.cap:SetPoint("TOPLEFT", 14, -262); right.cap:SetWidth(396); right.cap:SetJustifyH("LEFT")
-	right.proj = Text(right, "GameFontHighlight"); right.proj:SetPoint("TOPLEFT", right.cap, "BOTTOMLEFT", 0, -10); right.proj:SetWidth(396); right.proj:SetJustifyH("LEFT")
+	right.cap = Text(right, "GameFontHighlight"); right.cap:SetPoint("TOPLEFT", 14, -262); right.cap:SetWidth(HIN); right.cap:SetJustifyH("LEFT")
+	right.proj = Text(right, "GameFontHighlight"); right.proj:SetPoint("TOPLEFT", right.cap, "BOTTOMLEFT", 0, -10); right.proj:SetWidth(HIN); right.proj:SetJustifyH("LEFT")
 	right.reward = CreateFrame("Frame", nil, right)
-	right.reward:SetSize(396, 44); right.reward:SetPoint("BOTTOMLEFT", 14, 40)
+	right.reward:SetSize(HIN, 44); right.reward:SetPoint("BOTTOMLEFT", 14, 40)
 	right.reward.icon = right.reward:CreateTexture(nil, "ARTWORK")
 	right.reward.icon:SetSize(40, 40); right.reward.icon:SetPoint("LEFT", War() and 6 or 0, 0)
 	if War() then local rr = RoundIcon(right.reward, right.reward.icon, 40); if rr then rr:Tint(QUALITY.epic) end end
@@ -2363,7 +2374,7 @@ local function BuildHonor(p)
 	right.reward.label:SetPoint("TOPLEFT", right.reward.icon, "TOPRIGHT", War() and 16 or 10, -4)
 	right.reward.text = Text(right.reward, "GameFontHighlight")
 	right.reward.text:SetPoint("TOPLEFT", right.reward.label, "BOTTOMLEFT", 0, -4)
-	right.note = Text(right, "GameFontDisableSmall"); right.note:SetPoint("BOTTOMLEFT", 14, 12); right.note:SetWidth(396); right.note:SetJustifyH("LEFT")
+	right.note = Text(right, "GameFontDisableSmall"); right.note:SetPoint("BOTTOMLEFT", 14, 12); right.note:SetWidth(HIN); right.note:SetJustifyH("LEFT")
 end
 
 local RefreshLab -- defined below
@@ -2545,22 +2556,22 @@ end
 
 function BuildLab(p)
 	local lab = CreateFrame("Frame", nil, p)
-	lab:SetPoint("TOPLEFT", 0, -34); lab:SetSize(860, 530)
+	lab:SetPoint("TOPLEFT", 0, -34); lab:SetSize(PW, 530)
 	lab.cards = {}
 	for i = 1, 4 do
-		local c = Card(lab, 203, 110, 44)
-		c:SetPoint("TOPLEFT", (i - 1) * 219, 0)
+		local c = Card(lab, (PW - 48) / 4, 110, 44)
+		c:SetPoint("TOPLEFT", (i - 1) * ((PW - 48) / 4 + 16), 0)
 		lab.cards[i] = c
 	end
 	-- by battleground
-	local maps = Panel(lab, 424, 408, "Rank Points by Battleground", "Per Hour")
+	local maps = Panel(lab, HALF, 408, "Rank Points by Battleground", "Per Hour")
 	maps:SetPoint("TOPLEFT", 0, -122)
 	maps.rows = {}
 	for i = 1, 3 do
 		local r = CreateFrame("Frame", nil, maps, "BackdropTemplate")
 		r:SetBackdrop({ bgFile = WHITE8, edgeFile = WHITE8, edgeSize = 1 })
 		r:SetBackdropColor(unpack(main.native and { 0.12, 0.095, 0.07, 1 } or { 0.13, 0.14, 0.19, 1 })); r:SetBackdropBorderColor(unpack(main.native and { 0.30, 0.24, 0.17, 1 } or { 0.24, 0.24, 0.28, 1 }))
-		r:SetSize(396, 76); r:SetPoint("TOPLEFT", 14, -40 - (i - 1) * 86)
+		r:SetSize(HIN, 76); r:SetPoint("TOPLEFT", 14, -40 - (i - 1) * 86)
 		r.accent = r:CreateTexture(nil, "ARTWORK"); r.accent:SetPoint("TOPLEFT", 1, -1); r.accent:SetPoint("BOTTOMLEFT", 1, 1); r.accent:SetWidth(3)
 		r.iconBorder = r:CreateTexture(nil, "ARTWORK"); r.iconBorder:SetSize(48, 48); r.iconBorder:SetPoint("LEFT", 12, 0); r.iconBorder:SetColorTexture(0, 0, 0, 1)
 		r.icon = r:CreateTexture(nil, "OVERLAY"); r.icon:SetSize(44, 44); r.icon:SetPoint("CENTER", r.iconBorder, "CENTER")
@@ -2573,10 +2584,10 @@ function BuildLab(p)
 		maps.rows[i] = r
 	end
 	maps.note = Text(maps, "GameFontHighlightSmall", DIM[1], DIM[2], DIM[3])
-	maps.note:SetPoint("BOTTOMLEFT", 14, 12); maps.note:SetWidth(396); maps.note:SetJustifyH("LEFT")
+	maps.note:SetPoint("BOTTOMLEFT", 14, 12); maps.note:SetWidth(HIN); maps.note:SetJustifyH("LEFT")
 	lab.maps = maps
 	-- how rank points work: the known rules, filled in with your own numbers
-	local fac = Panel(lab, 424, 240, "How Rank Points Work")
+	local fac = Panel(lab, HALF, 240, "How Rank Points Work")
 	fac:SetPoint("TOPLEFT", maps, "TOPRIGHT", 12, 0)
 	fac.lines = {}
 	for i = 1, 5 do
@@ -2588,15 +2599,15 @@ function BuildLab(p)
 		local icon = fac:CreateTexture(nil, "OVERLAY"); icon:SetSize(24, 24); icon:SetPoint("CENTER", ring, "CENTER")
 		icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
 		local name = Text(fac, "GameFontHighlight"); name:SetPoint("TOPLEFT", ring, "TOPRIGHT", 10, 1)
-		name:SetWidth(350); name:SetJustifyH("LEFT"); name:SetWordWrap(false)
+		name:SetWidth(350 + WIDEN / 2); name:SetJustifyH("LEFT"); name:SetWordWrap(false)
 		local sub = Text(fac, "GameFontHighlightSmall", DIM[1], DIM[2], DIM[3]); sub:SetPoint("TOPLEFT", name, "BOTTOMLEFT", 0, -2)
-		sub:SetWidth(350); sub:SetJustifyH("LEFT"); sub:SetWordWrap(false)
+		sub:SetWidth(350 + WIDEN / 2); sub:SetJustifyH("LEFT"); sub:SetWordWrap(false)
 		fac.lines[i] = { ring = ring, inner = inner, icon = icon, name = name, sub = sub }
 	end
 	lab.fac = fac
 	-- placeholder for a future Lab panel
 	local soon = Box(lab, 0.1, 0.11, 0.16, 1)
-	soon:SetSize(424, 156)
+	soon:SetSize(HALF, 156)
 	Inset(soon)
 	soon:SetPoint("TOPLEFT", fac, "BOTTOMLEFT", 0, -12)
 	soon.text = Text(soon, "GameFontNormalLarge", GOLD[1], GOLD[2], GOLD[3])
@@ -2774,31 +2785,31 @@ do
 
 	function BuildRep(p)
 		local rp = CreateFrame("Frame", nil, p)
-		rp:SetPoint("TOPLEFT", 0, -34); rp:SetSize(860, 530)
+		rp:SetPoint("TOPLEFT", 0, -34); rp:SetSize(PW, 530)
 		rp.cards = {}
 		for i = 1, 4 do
-			local c = Card(rp, 203, 110, 44)
-			c:SetPoint("TOPLEFT", (i - 1) * 219, 0)
+			local c = Card(rp, (PW - 48) / 4, 110, 44)
+			c:SetPoint("TOPLEFT", (i - 1) * ((PW - 48) / 4 + 16), 0)
 			rp.cards[i] = c
 		end
 
 		-- left: your factions
-		local facs = Panel(rp, 424, 408, "Your Battleground Factions", "Click One for Its Rewards")
+		local facs = Panel(rp, HALF, 408, "Your Battleground Factions", "Click One for Its Rewards")
 		facs:SetPoint("TOPLEFT", 0, -122)
 		facs.rows = {}
 		for i = 1, 4 do
 			local r = CreateFrame("Button", nil, facs, "BackdropTemplate")
 			r:SetBackdrop({ bgFile = WHITE8, edgeFile = WHITE8, edgeSize = 1 })
 			r:SetBackdropColor(0.12, 0.095, 0.07, 1); r:SetBackdropBorderColor(0.30, 0.24, 0.17, 1)
-			r:SetSize(396, 82); r:SetPoint("TOPLEFT", 14, -40 - (i - 1) * 88)
+			r:SetSize(HIN, 82); r:SetPoint("TOPLEFT", 14, -40 - (i - 1) * 88)
 			r.iconBorder = r:CreateTexture(nil, "ARTWORK"); r.iconBorder:SetSize(48, 48); r.iconBorder:SetPoint("LEFT", 12, 0); r.iconBorder:SetColorTexture(0, 0, 0, 1)
 			r.icon = r:CreateTexture(nil, "OVERLAY"); r.icon:SetSize(44, 44); r.icon:SetPoint("CENTER", r.iconBorder, "CENTER")
 			r.name = Text(r, "GameFontNormal", 1, 1, 1); r.name:SetPoint("TOPLEFT", r.iconBorder, "TOPRIGHT", 12, -1)
 			r.name:SetWidth(210); r.name:SetJustifyH("LEFT"); r.name:SetWordWrap(false)
 			r.standing = Text(r, "GameFontNormal"); r.standing:SetPoint("TOPRIGHT", -12, -10); r.standing:SetJustifyH("RIGHT")
-			r.bar = Bar(r, 312, 14); r.bar:SetPoint("TOPLEFT", r.iconBorder, "TOPRIGHT", 12, -21)
+			r.bar = Bar(r, 312 + WIDEN / 2, 14); r.bar:SetPoint("TOPLEFT", r.iconBorder, "TOPRIGHT", 12, -21)
 			r.sub = Text(r, "GameFontHighlightSmall", DIM[1], DIM[2], DIM[3]); r.sub:SetPoint("TOPLEFT", r.bar, "BOTTOMLEFT", 0, -5)
-			r.sub:SetWidth(312); r.sub:SetJustifyH("LEFT"); r.sub:SetWordWrap(false)
+			r.sub:SetWidth(312 + WIDEN / 2); r.sub:SetJustifyH("LEFT"); r.sub:SetWordWrap(false)
 			local hlt = r:CreateTexture(nil, "HIGHLIGHT"); hlt:SetAllPoints(); hlt:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.08)
 			r:SetScript("OnClick", function(self)
 				if self.facName and rp.sel ~= self.facName then rp.sel, rp.stand = self.facName, nil; BGS.Refresh() end
@@ -2809,7 +2820,7 @@ do
 		rp.facs = facs
 
 		-- right: rewards
-		local rw = Panel(rp, 424, 408, "Rewards")
+		local rw = Panel(rp, HALF, 408, "Rewards")
 		rw:SetPoint("TOPLEFT", facs, "TOPRIGHT", 12, 0)
 		rw.who = Text(rw, "GameFontHighlightSmall", DIM[1], DIM[2], DIM[3])
 		rw.who:SetPoint("TOPRIGHT", -14, -14); rw.who:SetJustifyH("RIGHT"); rw.who:SetWidth(250); rw.who:SetWordWrap(false)
@@ -2824,15 +2835,15 @@ do
 		rw.items = {}
 		for i = 1, ITEM_ROWS do
 			local it = CreateFrame("Button", nil, rw)
-			it:SetSize(384, ITEM_H - 3); it:SetPoint("TOPLEFT", 14, -72 - (i - 1) * ITEM_H)
+			it:SetSize(HIN - 12, ITEM_H - 3); it:SetPoint("TOPLEFT", 14, -72 - (i - 1) * ITEM_H)
 			local bg = it:CreateTexture(nil, "BACKGROUND"); bg:SetAllPoints(); bg:SetColorTexture(0.95, 0.80, 0.55, i % 2 == 0 and 0.045 or 0)
 			local hlt = it:CreateTexture(nil, "HIGHLIGHT"); hlt:SetAllPoints(); hlt:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.12)
 			it.icon = it:CreateTexture(nil, "ARTWORK"); it.icon:SetSize(22, 22); it.icon:SetPoint("LEFT", 6, 0)
 			it.ring = War() and RoundIcon(it, it.icon, 22) or nil
-			-- columns: name (38-262) | level (264-314) | price (right, 62 wide)
+			-- columns (+ WIDEN/2): name (38-262) | level (264-314) | price (right, 62 wide)
 			it.name = Text(it, "GameFontHighlightSmall"); it.name:SetPoint("LEFT", it.icon, "RIGHT", 10, 0)
-			it.name:SetWidth(224); it.name:SetJustifyH("LEFT"); it.name:SetWordWrap(false)
-			it.lvl = Text(it, "GameFontHighlightSmall", DIM[1], DIM[2], DIM[3]); it.lvl:SetPoint("LEFT", 264, 0)
+			it.name:SetWidth(224 + WIDEN / 2); it.name:SetJustifyH("LEFT"); it.name:SetWordWrap(false)
+			it.lvl = Text(it, "GameFontHighlightSmall", DIM[1], DIM[2], DIM[3]); it.lvl:SetPoint("LEFT", 264 + WIDEN / 2, 0)
 			it.lvl:SetWidth(52); it.lvl:SetJustifyH("LEFT"); it.lvl:SetWordWrap(false)
 			it.cost = Text(it, "GameFontHighlightSmall"); it.cost:SetPoint("RIGHT", -4, 0); it.cost:SetJustifyH("RIGHT")
 			it.cost:SetWidth(62); it.cost:SetWordWrap(false)
@@ -2847,10 +2858,10 @@ do
 		end
 		rw.empty = Text(rw, "GameFontDisable"); rw.empty:SetPoint("CENTER", 0, -20); rw.empty:SetWidth(360)
 		rw.note = Text(rw, "GameFontHighlightSmall", DIM[1], DIM[2], DIM[3])
-		rw.note:SetPoint("BOTTOMLEFT", 14, 27); rw.note:SetWidth(396); rw.note:SetJustifyH("LEFT"); rw.note:SetWordWrap(false)
+		rw.note:SetPoint("BOTTOMLEFT", 14, 27); rw.note:SetWidth(HIN); rw.note:SetJustifyH("LEFT"); rw.note:SetWordWrap(false)
 		-- second line: you keep the list current yourself by visiting the quartermaster
 		rw.hint = Text(rw, "GameFontHighlightSmall", GOLD[1], GOLD[2], GOLD[3])
-		rw.hint:SetPoint("BOTTOMLEFT", 14, 11); rw.hint:SetWidth(396); rw.hint:SetJustifyH("LEFT"); rw.hint:SetWordWrap(false)
+		rw.hint:SetPoint("BOTTOMLEFT", 14, 11); rw.hint:SetWidth(HIN); rw.hint:SetJustifyH("LEFT"); rw.hint:SetWordWrap(false)
 		rw.offset = 0
 		local function Wheel(_, delta)
 			rw.offset = math.max(0, math.min((rw.total or 0) - ITEM_ROWS, (rw.offset or 0) - delta * 3))
@@ -2862,7 +2873,7 @@ do
 		local listH = ITEM_ROWS * ITEM_H - 3
 		local sb = CreateFrame("Slider", nil, rw)
 		sb:SetOrientation("VERTICAL")
-		sb:SetSize(8, listH); sb:SetPoint("TOPLEFT", 14 + 384 + 6, -72)
+		sb:SetSize(8, listH); sb:SetPoint("TOPLEFT", 14 + HIN - 12 + 6, -72)
 		local track = sb:CreateTexture(nil, "BACKGROUND"); track:SetAllPoints(); track:SetColorTexture(0, 0, 0, 0.45)
 		local edge = sb:CreateTexture(nil, "BORDER"); edge:SetPoint("TOPLEFT", -1, 1); edge:SetPoint("BOTTOMRIGHT", 1, -1)
 		edge:SetColorTexture(WAR_EDGE[1], WAR_EDGE[2], WAR_EDGE[3], 0.8)
@@ -2960,7 +2971,7 @@ do
 					r.iconBorder:SetColorTexture(QUALITY.common[1], QUALITY.common[2], QUALITY.common[3], 0.6)
 				end
 				-- the name gets whatever the standing text leaves free
-				r.name:SetWidth(396 - 72 - 12 - (r.standing:GetStringWidth() or 80) - 6)
+				r.name:SetWidth(HIN - 72 - 12 - (r.standing:GetStringWidth() or 80) - 6)
 				local on = d.name and d.name == rp.sel
 				if on then selDef = d end
 				r:SetBackdropBorderColor(on and GOLD[1] or WAR_EDGE[1], on and GOLD[2] or WAR_EDGE[2], on and GOLD[3] or WAR_EDGE[3], 1)
@@ -3046,7 +3057,7 @@ do
 			rw.note:SetText(full)
 			local ok, w = pcall(rw.note.GetUnboundedStringWidth, rw.note)
 			if not ok or type(w) ~= "number" then ok, w = pcall(rw.note.GetStringWidth, rw.note) end
-			if ok and type(w) == "number" and w > (rw.note:GetWidth() or 396) then
+			if ok and type(w) == "number" and w > (rw.note:GetWidth() or HIN) then
 				rw.note:SetText(string.format("%s  -  %s %s", npc, how, when))
 			end
 		else
@@ -3079,7 +3090,7 @@ local TAB_ORDER = { { "weekly", "Weekly" }, { "history", "History" }, { "records
 -- A dark wood war table with a wooden rim, your faction's crest, banner-cloth card ribbons,
 -- loot-toast icon frames and faction title plates for tabs - all Blizzard artwork.
 -- =====================================================================
-local WAR_W, WAR_H = 920, 690
+local WAR_W, WAR_H = 920 + WIDEN, 690
 -- with the faction art on, the table gets side gutters and a bottom shelf for it to stand in
 local DECOR_PADX, DECOR_PADB = 40, 20
 
@@ -3838,7 +3849,7 @@ local function BuildSettings(p)
 	p.rows = {}
 	local head = Text(p, "GameFontNormalLarge", GOLD[1], GOLD[2], GOLD[3])
 	head:SetPoint("TOPLEFT", TopIndent(), -2); head:SetText("Settings")
-	local CW = 424
+	local CW = HALF
 	local function card(x, title)
 		local c = Panel(p, CW, 100, title)
 		c:SetPoint("TOPLEFT", x, -34)
@@ -3916,7 +3927,7 @@ local REFRESH = { weekly = RefreshWeekly, history = RefreshHistory, records = Re
 local function BuildMain()
 	local padX, padB = 0, 0
 	if BGS.db.decor ~= false then padX, padB = DECOR_PADX, DECOR_PADB end
-	WAR_W, WAR_H = 920 + 2 * padX, 690 + padB
+	WAR_W, WAR_H = 920 + WIDEN + 2 * padX, 690 + padB
 	main = WarFrame() -- the War Table look is the only window style
 	main.padX, main.padB = padX, padB
 	main:SetSize(WAR_W, WAR_H)

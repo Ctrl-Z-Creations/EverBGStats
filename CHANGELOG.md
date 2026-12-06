@@ -1,5 +1,12 @@
 # EverBGStats
 
+## v1.1.2
+
+- The window is a little wider (60 px), and every tab uses the extra room.
+- History: wider **Date**, **Rep** and **Length** columns, so four-digit reputation gains (like +1,547 from Alterac Valley), full dates and long matches (35:12) are no longer cut off. The other number columns got a few pixels each.
+- Match scoreboards: wider name, damage, healing and objective columns.
+- History shows damage and healing of a million or more as "1.23M" so they fit. Scoreboards and Export still show the full number.
+
 ## v1.1.1
 
 - **Darkspear Islands rewards (Alliance):** the Theramore Expeditionary Force quartermaster's full list (Bryanna Embreeze, The Barrens) is now built in, so Honor, Rank & Rep > Reputation shows all 53 rewards before you ever visit her. Visiting her still updates the list.

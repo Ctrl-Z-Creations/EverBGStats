@@ -19,3 +19,18 @@ jobs:
           fetch-depth: 0
       - name: Package and upload
         uses: BigWigsMods/packager@v2
+      - name: Announce on Discord
+        if: ${{ success() && !contains(github.ref_name, 'test') }}
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          EMBED_COLOR: 7215642
+        run: |
+          if [ -z "$DISCORD_WEBHOOK" ]; then echo "No webhook set, skipping"; exit 0; fi
+          TAG="$GITHUB_REF_NAME"; ADDON="${GITHUB_REPOSITORY#*/}"
+          TITLE=$(grep -m1 '^## ' CHANGELOG.md | sed 's/^## //')
+          NOTES=$(awk '/^## /{n++; next} n==1' CHANGELOG.md | sed '/./,$!d')
+          if [ ${#NOTES} -gt 3800 ]; then NOTES="${NOTES:0:3800}…"; fi
+          URL="https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG"
+          jq -n --arg t "$ADDON $TITLE" --arg d "$NOTES" --arg u "$URL" --argjson c "$EMBED_COLOR" \
+            '{username:"Fresh Catch", embeds:[{title:$t, url:$u, description:($d + "\n\n[Release notes and download](" + $u + ")"), color:$c, footer:{text:"Reel it in through CurseForge, Wago or GitHub"}}]}' \
+          | curl -sf -H "Content-Type: application/json" -d @- "$DISCORD_WEBHOOK"

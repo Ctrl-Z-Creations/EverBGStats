@@ -1,0 +1,11 @@
+## Interface: 16001
+## Title: EverBGStats Data
+## Notes: Honor and mark gear lists for EverBGStats' Honor Gear tab. Built from Lootwise by Jamiea (GPLv2).
+## Version: @project-version@
+## Author: Seth Sullivan
+## X-Author-Team: Ctrl+Z Creations
+## X-License: GPL-2.0
+## X-Credits: Lootwise by Jamiea (GPL-2.0)
+## IconTexture: Interface\Icons\Ability_DualWield
+
+Data.lua

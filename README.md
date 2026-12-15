@@ -1,6 +1,6 @@
 # EverBGStats
 
-**Every battleground you play, saved. A weekly report card, personal records, honor and rank tracking, and battleground reputation, all in one War Table window built for WoW Forever.**
+**Every battleground you play, saved. A weekly report card, personal records, honor and rank tracking, battleground reputation and the honor and mark gear you can buy, all in one War Table window built for WoW Forever.**
 
 EverBGStats records each battleground automatically in the background. You don't need to set anything up. Play a match, and when it ends you get a one-line summary in chat. The full scoreboard, your stats, honor, Rank Points and reputation are saved to your history.
 
@@ -10,7 +10,7 @@ By [Ctrl+Z Creations](https://github.com/Ctrl-Z-Creations).
 
 ## Install
 
-Get it from CurseForge or Wago, or download the zip from [Releases](https://github.com/Ctrl-Z-Creations/EverBGStats/releases) and unzip it into your WoW: Forever `Interface\AddOns` folder.
+Get it from CurseForge or Wago, or download the zip from [Releases](https://github.com/Ctrl-Z-Creations/EverBGStats/releases) and unzip it into your WoW: Forever `Interface\AddOns` folder. The zip has two folders, `EverBGStats` and `EverBGStats_Data` (the gear lists for Honor Gear); keep both.
 
 ## Screenshots
 
@@ -87,7 +87,11 @@ Every match, newest first.
 - **Reputation**
   - Rep this week, the average per match, rep per hour, and your best battleground for rep
   - A standing bar for every battleground faction, with "about N matches to Honored" at your current pace
-  - **Rewards** at each standing, with icons, item level brackets, prices and tooltips. Silverwing Sentinels, The League of Arathor and Stormpike Guard come with built-in lists. For any quartermaster, just open their window once and the addon saves or updates that list, so it keeps up with patches.
+  - **Rewards** at each standing, with icons, item level brackets, prices and tooltips. Every battleground faction for both Alliance and Horde comes with a built-in list. For any quartermaster, just open their window once and the addon saves or updates that list, so it keeps up with patches.
+- **Honor Gear**
+  - Your honor held and your **Warsong Gulch, Arathi Basin, Alterac Valley and Darkspear Islands marks**, each out of 30. Marks stop at 30, so a capped one turns gold as a reminder to spend some.
+  - Every Premier piece for your class and faction, with its price in honor and marks: your armor set (switch sets if your class has more than one), cloaks and insignias, the Rank 14 weapons and the seals that turn a piece Epic. Each row says **Can Buy**, what's still missing ("-3 WSG  -1,150 honor") or the rank it needs, and ticks the pieces you already own.
+  - **Your Goal:** click any item to pin it. You see your marks and honor against its price, and how many battlegrounds it takes at your pace ("1,500 more honor: about 2 Arathi Basin matches"). A win gives 3 marks and a loss 1. Armor also shows your set bonus progress and which seal makes it Epic.
 
 ### Settings
 Click the **gear** next to the character menu (or type `/bgs settings`) for your options: the minimap button, the weekly report popup, the chat summary after each match, window size, resetting the window's position, and the window's glow and ember effects. The same options are in the game's **Options → AddOns → EverBGStats**.
@@ -139,7 +143,9 @@ World of Warcraft\_forever_\WTF\Account\<YOUR ACCOUNT>\SavedVariables\EverBGStat
 
 ## Stays up to date without waiting for an addon update
 
-**Reputation rewards: you can update them yourself.** EverBGStats ships with the reward lists we know about: Silverwing Sentinels, The League of Arathor and Stormpike Guard. Blizzard can add or change rewards at any time. Just open a battleground quartermaster's window in game, and the addon reads what they're selling and saves it. Do it once to fill in a list that's missing, like the Horde factions or Theramore Expeditionary Force, or anytime after a patch to bring a list up to date. Nothing to download, and no need to wait for a new version of the addon.
+**Reputation rewards: you can update them yourself.** EverBGStats ships with reward lists for every battleground faction, Alliance and Horde. Blizzard can add or change rewards at any time. Just open a battleground quartermaster's window in game, and the addon reads what they're selling and saves it. Do it once to check a list against the game, or anytime after a patch to bring a list up to date. Nothing to download, and no need to wait for a new version of the addon.
+
+**Honor Gear prices: same idea.** The gear lists and prices ship in the `EverBGStats_Data` folder. Open a PvP vendor in your faction's capital (Champions' Hall or Hall of Legends) and EverBGStats saves what they charge right now, which then wins over the built-in list.
 
 **Your rank and seasons come straight from the game.** Your rank, Rank Points, this week's cap, the season week and the rank rewards are all read live from Forever's own PvP data, so they always match what the game shows. When a new PvP season starts, EverBGStats notices and switches over on its own. New matches are tagged with the new season, and your history from earlier seasons is kept.
 
@@ -167,6 +173,8 @@ EverBGStats is free and made by me, Sylverbenry of Ctrl+Z Creations. If it's ear
 A big shout-out to **Hermann S Designs** for the **Goodmountain** font and its World of Warcraft-inspired icons, used in the images on this page: **https://github.com/Hermann-S-Designs/Goodmountain**
 
 The minimap button uses **LibStub**, **CallbackHandler-1.0**, **LibDataBroker-1.1** and **LibDBIcon-1.0**, included in the `Libs` folder under their own licenses.
+
+The Honor Gear lists and the Horde reputation reward lists in the `EverBGStats_Data` folder are built from **Lootwise** by **Jamiea** (GPL-2.0, https://www.curseforge.com/projects/1747991), whose PvP pages map Forever's honor vendors. That folder is licensed GPLv2 like its source. Thank you, Jamiea!
 
 ## Disclaimer
 

@@ -2224,11 +2224,11 @@ local function WarRow(r)
 end
 
 local function BuildHonor(p)
-	-- sub-tabs: Overview | Rank Points Lab | Reputation
+	-- sub-tabs: Overview | Rank Points Lab | Reputation | Honor Gear
 	p.sub = "overview"
 	p.subBtns = {}
 	local x = TopIndent()
-	for _, def in ipairs({ { "overview", "Overview" }, { "lab", "Rank Points Lab" }, { "rep", "Reputation" } }) do
+	for _, def in ipairs({ { "overview", "Overview" }, { "lab", "Rank Points Lab" }, { "rep", "Reputation" }, { "gear", "Honor Gear" } }) do
 		local b = FilterButton(p, def[2], 132, 24)
 		b:SetPoint("TOPLEFT", x, 0)
 		b:SetScript("OnClick", function() if p.sub ~= def[1] then BGS.warIntro = true end; p.sub = def[1]; BGS.Refresh() end)
@@ -2253,7 +2253,7 @@ local function BuildHonor(p)
 	TitleRibbon(left, t1)
 	p.who = Text(p, "GameFontHighlightSmall", DIM[1], DIM[2], DIM[3])
 	p.who:SetPoint("TOPRIGHT", p, "TOPRIGHT", 0, -6)
-	p.who:SetWidth(PW - TopIndent() - 3 * 138 - 8); p.who:SetJustifyH("RIGHT"); p.who:SetWordWrap(false)
+	p.who:SetWidth(PW - TopIndent() - 4 * 138 - 8); p.who:SetJustifyH("RIGHT"); p.who:SetWordWrap(false)
 	left.held = Label(left, "Honor held"); left.held:SetPoint("TOPLEFT", 14, -40)
 	left.bar = Bar(left, HIN, 20); left.bar:SetPoint("TOPLEFT", 14, -56)
 	left.capNote = Text(left, "GameFontHighlightSmall"); left.capNote:SetPoint("TOPLEFT", left.bar, "BOTTOMLEFT", 0, -4)
@@ -2379,6 +2379,7 @@ end
 
 local RefreshLab -- defined below
 local BuildRep, RefreshRep -- Reputation sub-tab, defined below
+local BuildGear, RefreshGear -- Honor Gear sub-tab, defined below
 
 local function RefreshHonor(p)
 	for key, b in pairs(p.subBtns) do b:SetActive(key == p.sub) end
@@ -2387,6 +2388,13 @@ local function RefreshHonor(p)
 	p.lab:SetShown(p.sub == "lab")
 	if not p.rep then p.rep = BuildRep(p) end
 	p.rep:SetShown(p.sub == "rep")
+	if not p.gear then p.gear = BuildGear(p) end
+	p.gear:SetShown(p.sub == "gear")
+	if p.sub == "gear" then
+		p.who:SetText("Showing " .. BGS.ClassText(select(2, UnitClass("player")), UnitName("player") or "?") .. "  (marks are per character)")
+		RefreshGear(p.gear)
+		return
+	end
 	if p.sub == "rep" then
 		p.who:SetText("Showing " .. BGS.ClassText(select(2, UnitClass("player")), UnitName("player") or "?") .. "  (standing is per character)")
 		RefreshRep(p.rep)
@@ -2739,7 +2747,20 @@ do
 	local function Builtin(name)
 		if builtinCache[name] ~= nil then return builtinCache[name] or nil end
 		local b = BGS.REP_REWARDS_BUILTIN and BGS.REP_REWARDS_BUILTIN[name]
-		if not b then builtinCache[name] = false return nil end
+		if not b then
+			-- the Horde factions: from the EverBGStats_Data folder (Lootwise); names and icons load from the game
+			local D = _G.EverBGStats_GearData
+			local rows = D and D.rep and D.rep[name]
+			if not rows then builtinCache[name] = false return nil end
+			local qm
+			for _, list in pairs(BGS.REP_FACTIONS or {}) do for _, d in ipairs(list) do if d.name == name then qm = d end end end
+			local fr = { npc = qm and qm.qm, zone = qm and qm.zone, builtin = true, items = {} }
+			for _, r in ipairs(rows) do
+				fr.items[#fr.items + 1] = { id = r[1], reaction = r[2], lvl = r[3], price = r[4], costs = {}, lazy = true }
+			end
+			builtinCache[name] = fr
+			return fr
+		end
 		local fr = { npc = b.npc, zone = b.zone, at = b.at, builtin = true, items = {} }
 		for _, row in ipairs(b.items) do
 			fr.items[#fr.items + 1] = { id = row[1], name = row[2], icon = row[3], q = row[4],
@@ -2755,7 +2776,15 @@ do
 		local fr = BGS.db and BGS.db.repRewards and BGS.db.repRewards[name]
 		if not (fr and fr.items) then fr = Builtin(name) end
 		if fr and fr.items then
-			for _, it in pairs(fr.items) do if it.reaction == standing then out[#out + 1] = it end end
+			for _, it in pairs(fr.items) do
+				if it.reaction == standing then
+					if it.lazy then
+						local n, q, icon = BGS.GearInfo(it.id)
+						it.name, it.q, it.icon = n or "Loading...", q, icon
+					end
+					out[#out + 1] = it
+				end
+			end
 		end
 		-- same item in several level brackets: keep them together, lowest level first
 		table.sort(out, function(a, b)
@@ -2773,7 +2802,7 @@ do
 		end
 		if it.price then
 			local g, sv, c = math.floor(it.price / 10000), math.floor(it.price % 10000 / 100), it.price % 100
-			local icon = "|TInterface\\MoneyFrame\\UI-%sIcon:12:12:2:0|t"
+			local icon = "|TInterface\\MoneyFrame\\UI-%sIcon:10:10:1:0|t"
 			local m = {}
 			if g > 0 then m[#m + 1] = g .. icon:format("Gold") end
 			if sv > 0 then m[#m + 1] = sv .. icon:format("Silver") end
@@ -2840,13 +2869,13 @@ do
 			local hlt = it:CreateTexture(nil, "HIGHLIGHT"); hlt:SetAllPoints(); hlt:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.12)
 			it.icon = it:CreateTexture(nil, "ARTWORK"); it.icon:SetSize(22, 22); it.icon:SetPoint("LEFT", 6, 0)
 			it.ring = War() and RoundIcon(it, it.icon, 22) or nil
-			-- columns (+ WIDEN/2): name (38-262) | level (264-314) | price (right, 62 wide)
+			-- columns (+ WIDEN/2): name (38-246) | level (250-296) | price (right, 84 wide)
 			it.name = Text(it, "GameFontHighlightSmall"); it.name:SetPoint("LEFT", it.icon, "RIGHT", 10, 0)
-			it.name:SetWidth(224 + WIDEN / 2); it.name:SetJustifyH("LEFT"); it.name:SetWordWrap(false)
-			it.lvl = Text(it, "GameFontHighlightSmall", DIM[1], DIM[2], DIM[3]); it.lvl:SetPoint("LEFT", 264 + WIDEN / 2, 0)
-			it.lvl:SetWidth(52); it.lvl:SetJustifyH("LEFT"); it.lvl:SetWordWrap(false)
+			it.name:SetWidth(208 + WIDEN / 2); it.name:SetJustifyH("LEFT"); it.name:SetWordWrap(false)
+			it.lvl = Text(it, "GameFontHighlightSmall", DIM[1], DIM[2], DIM[3]); it.lvl:SetPoint("LEFT", 250 + WIDEN / 2, 0)
+			it.lvl:SetWidth(46); it.lvl:SetJustifyH("LEFT"); it.lvl:SetWordWrap(false)
 			it.cost = Text(it, "GameFontHighlightSmall"); it.cost:SetPoint("RIGHT", -4, 0); it.cost:SetJustifyH("RIGHT")
-			it.cost:SetWidth(62); it.cost:SetWordWrap(false)
+			it.cost:SetWidth(84); it.cost:SetWordWrap(false)
 			it:SetScript("OnEnter", function(self)
 				if not self.itemID then return end
 				GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -3051,14 +3080,14 @@ do
 		rw.hint:SetText(name and "Visit the quartermaster anytime to update this list." or "")
 		if fr then
 			-- longest version that fits: with the zone, then without it (long NPC + zone names truncated)
-			local npc, when = fr.npc or "Quartermaster", date("%b %d", fr.at or time())
-			local how = fr.builtin and "built-in list," or "scanned"
-			local full = string.format("%s, %s  -  %s %s", npc, fr.zone or "?", how, when)
+			local npc, when = fr.npc or "Quartermaster", fr.at and date("%b %d", fr.at) or ""
+			local how = fr.builtin and (fr.at and "built-in list," or "built-in list") or "scanned"
+			local full = (string.format("%s, %s  -  %s %s", npc, fr.zone or "?", how, when):gsub("%s+$", ""))
 			rw.note:SetText(full)
 			local ok, w = pcall(rw.note.GetUnboundedStringWidth, rw.note)
 			if not ok or type(w) ~= "number" then ok, w = pcall(rw.note.GetStringWidth, rw.note) end
 			if ok and type(w) == "number" and w > (rw.note:GetWidth() or HIN) then
-				rw.note:SetText(string.format("%s  -  %s %s", npc, how, when))
+				rw.note:SetText((string.format("%s  -  %s %s", npc, how, when):gsub("%s+$", "")))
 			end
 		else
 			rw.note:SetText("")
@@ -3078,6 +3107,546 @@ do
 			if main and main:IsShown() and h and h:IsShown() and h.sub == "rep" then BGS.Refresh() end
 		end)
 	end)
+end
+
+-- =====================================================================
+-- Honor, Rank & Rep > Honor Gear (v1.2): honor and mark gear, your marks, and a goal with your pace
+-- =====================================================================
+do
+	local LIST_W, GOAL_W = PW - 12 - 300, 300
+	local ROWS, ROW_H = 8, 31
+	local GROUPS = { { "armor", "Armor" }, { "acc", "Back & Neck" }, { "weapon", "Weapons" }, { "seal", "Seals" } }
+	local CAN_BUY, NEED, OWNED = { 0.14, 0.42, 0.14 }, { 0.50, 0.13, 0.09 }, { 0.32, 0.28, 0.22 }
+	local MARK_TINT = { WSG = { 0.35, 0.75, 0.40 }, AB = { 0.95, 0.70, 0.25 }, AV = { 0.55, 0.70, 1 }, DI = { 0.35, 0.85, 0.80 } }
+
+	local function HonorIcon()
+		if C_CurrencyInfo and C_CurrencyInfo.GetCurrencyInfo then
+			local ok, info = pcall(C_CurrencyInfo.GetCurrencyInfo, BGS.HONOR_ID)
+			if ok and type(info) == "table" and info.iconFileID then return info.iconFileID end
+		end
+		return "Interface\\Icons\\PVPCurrency-Honor-" .. FacKey()
+	end
+	local markIcons = {}
+	local function MarkIcon(key)
+		if markIcons[key] then return markIcons[key] end
+		local m = BGS.MARK_BY_KEY[key]
+		local _, _, icon = BGS.GearInfo(m.id)
+		markIcons[key] = icon
+		return icon or "Interface\\Icons\\INV_Misc_QuestionMark"
+	end
+	local function Money(c, small)
+		local g, sv = math.floor(c / 10000), math.floor(c % 10000 / 100)
+		local icon = small and "|TInterface\\MoneyFrame\\UI-%sIcon:9:9:1:0|t" or "|TInterface\\MoneyFrame\\UI-%sIcon:12:12:2:0|t"
+		local t = {}
+		if g > 0 then t[#t + 1] = g .. icon:format("Gold") end
+		if sv > 0 or g == 0 then t[#t + 1] = sv .. icon:format("Silver") end
+		return table.concat(t, " ")
+	end
+	local function CostText(e)
+		local t = {}
+		if e.mark and (e.marks or 0) > 0 then t[#t + 1] = "|T" .. tostring(MarkIcon(e.mark)) .. ":14:14:0:0|t " .. e.marks end
+		if (e.honor or 0) > 0 then t[#t + 1] = "|T" .. tostring(HonorIcon()) .. ":14:14:0:0|t " .. Num(e.honor) end
+		if (e.copper or 0) > 0 then t[#t + 1] = Money(e.copper, true) end
+		return table.concat(t, "  ")
+	end
+	local function StatusText(st)
+		if st.owned then return "Owned", OWNED end
+		if st.buy then return "Can Buy", CAN_BUY end
+		if st.rank then return "Needs Rank " .. st.rank, NEED end
+		local t = {}
+		if st.marks then t[#t + 1] = "-" .. st.marks .. " " .. (st.markKey or "marks") end
+		if st.honor then t[#t + 1] = "-" .. Num(st.honor) .. " honor" end
+		if st.copper and #t == 0 then t[#t + 1] = "Need gold" end
+		return table.concat(t, "  "), NEED
+	end
+	local function SubText(e, loc, short)
+		local parts = {}
+		if e.group == "armor" then parts[#parts + 1] = BGS.GEAR_SLOT_NAMES[e.slot] or ""
+		elseif e.group == "seal" then parts[#parts + 1] = BGS.GEAR_SLOT_NAMES[e.slot] or "Seal"
+		elseif loc and _G[loc] and _G[loc] ~= "" then parts[#parts + 1] = _G[loc] end
+		if e.lvl then parts[#parts + 1] = "Lvl " .. e.lvl end
+		if e.rank and not short then parts[#parts + 1] = "Rank " .. e.rank end
+		return table.concat(parts, "  -  ")
+	end
+	local function QColor(q)
+		local qc = q and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[q]
+		if qc then return { qc.r, qc.g, qc.b } end
+		return { 0.0, 0.44, 0.87 }
+	end
+	-- your best honor battleground (per hour) for the pace line: { map, perMatch, hph }
+	local function BestFarm()
+		local mine = S.Filter(BGS.Matches(), { char = UnitGUID("player") })
+		local best
+		for _, g in ipairs(S.GroupBy(mine, function(m) return m.map end)) do
+			local s = S.Summary(g.list)
+			if s.hph and s.hph > 0 and g.n > 0 and (not best or s.hph > best.hph) then
+				best = { map = g.key, perMatch = s.honor / g.n, hph = s.hph, n = g.n }
+			end
+		end
+		return best
+	end
+
+	function BGS.RepTabShown()
+		local hp = panels.honor
+		return main and main:IsShown() and hp and hp:IsShown() and hp.sub == "rep" or false
+	end
+	function BGS.GearTabShown()
+		local hp = panels.honor
+		return main and main:IsShown() and hp and hp:IsShown() and hp.sub == "gear" or false
+	end
+
+	function BuildGear(p)
+		local gp = CreateFrame("Frame", nil, p)
+		gp:SetPoint("TOPLEFT", 0, -34); gp:SetSize(PW, 530)
+		gp.group = "armor"
+
+		-- top strip: honor held + the four marks
+		local strip = Panel(gp, PW, 100, "Your Honor & Marks")
+		strip:SetPoint("TOPLEFT", 0, 0)
+		strip.honor = Text(strip, "GameFontNormalHuge", GOLD[1], GOLD[2], GOLD[3]); strip.honor:SetPoint("TOPLEFT", 14, -38)
+		strip.honorL = Text(strip, "GameFontHighlightSmall", DIM[1], DIM[2], DIM[3]); strip.honorL:SetPoint("BOTTOMLEFT", strip.honor, "BOTTOMRIGHT", 8, 2)
+		strip.bar = Bar(strip, 232, 10); strip.bar:SetPoint("TOPLEFT", 14, -64)
+		strip.farm = Text(strip, "GameFontHighlightSmall", DIM[1], DIM[2], DIM[3]); strip.farm:SetPoint("TOPLEFT", 14, -80)
+		strip.farm:SetWidth(240); strip.farm:SetJustifyH("LEFT"); strip.farm:SetWordWrap(false)
+		local hz = CreateFrame("Frame", nil, strip); hz:SetPoint("TOPLEFT", 10, -30); hz:SetSize(244, 64)
+		Tip(hz, function(tt)
+			tt:SetText("Honor")
+			tt:AddLine(string.format("You have %s of %s. Honor past the cap is lost.", Num(BGS.Currency(BGS.HONOR_ID) or 0), "25,000"), 1, 1, 1)
+			local f = strip.farmData
+			if f then tt:AddLine(string.format("Best farm: %s, %s honor a match, %s an hour.", f.map, Num(f.perMatch), Num(f.hph)), DIM[1], DIM[2], DIM[3], true) end
+		end)
+		local div = strip:CreateTexture(nil, "ARTWORK"); div:SetColorTexture(WAR_EDGE[1], WAR_EDGE[2], WAR_EDGE[3], 0.7)
+		div:SetSize(1, 60); div:SetPoint("TOPLEFT", 260, -32)
+		strip.marks = {}
+		local cw = (PW - 272 - 14) / 4
+		for i, m in ipairs(BGS.MARKS) do
+			local c = CreateFrame("Frame", nil, strip)
+			c:SetSize(cw - 6, 56); c:SetPoint("TOPLEFT", 272 + (i - 1) * cw, -34)
+			c.icon = c:CreateTexture(nil, "ARTWORK"); c.icon:SetSize(30, 30); c.icon:SetPoint("LEFT", 4, 0)
+			c.ring = War() and RoundIcon(c, c.icon, 30) or nil
+			if c.ring then c.ring:Tint(MARK_TINT[m.key]) end
+			c.count = Text(c, "GameFontNormalLarge", 1, 1, 1); c.count:SetPoint("TOPLEFT", c.icon, "TOPRIGHT", 10, 4)
+			c.label = Text(c, "GameFontHighlightSmall", DIM[1], DIM[2], DIM[3]); c.label:SetPoint("TOPLEFT", c.count, "BOTTOMLEFT", 0, -3)
+			c.label:SetWidth(cw - 50); c.label:SetJustifyH("LEFT"); c.label:SetWordWrap(true); if c.label.SetMaxLines then c.label:SetMaxLines(2) end
+			c.key = m.key
+			Tip(c, function(tt)
+				tt:SetText(m.map .. " Mark of Honor")
+				tt:AddLine(string.format("You have %d of %d.", BGS.MarkCount(m.key), BGS.MARK_CAP), 1, 1, 1)
+				tt:AddLine(string.format("A win gives %d, a loss %d. Marks past %d are lost, so spend them before you reach it.", BGS.MARK_WIN, BGS.MARK_LOSS, BGS.MARK_CAP), DIM[1], DIM[2], DIM[3], true)
+			end)
+			strip.marks[i] = c
+		end
+		gp.strip = strip
+
+		-- left: the list
+		local list = Panel(gp, LIST_W, 418, "Premier Gear")
+		list:SetPoint("TOPLEFT", 0, -112)
+		list.canBuy = Text(list, "GameFontHighlightSmall", GOOD[1], GOOD[2], GOOD[3]); list.canBuy:SetPoint("TOPRIGHT", -14, -14)
+		list.groups = {}
+		for k, def in ipairs(GROUPS) do
+			local b = FilterButton(list, def[2], 108, 22)
+			b:SetPoint("TOPLEFT", 14 + (k - 1) * 114, -40)
+			b:SetScript("OnClick", function() gp.group = def[1]; list.offset = 0; BGS.Refresh() end)
+			b.key = def[1]
+			list.groups[k] = b
+		end
+		list.sets = {}
+		-- set picker: a recessed tray with a segmented switch, so it reads as a level below Armor
+		local tray = CreateFrame("Frame", nil, list)
+		tray:SetSize(LIST_W - 28, 24); tray:SetPoint("TOPLEFT", 14, -65)
+		local tb = tray:CreateTexture(nil, "BACKGROUND"); tb:SetAllPoints(); tb:SetColorTexture(0, 0, 0, 0.38)
+		local te = tray:CreateTexture(nil, "BORDER"); te:SetPoint("TOPLEFT", -1, 1); te:SetPoint("BOTTOMRIGHT", 1, -1)
+		te:SetColorTexture(WAR_EDGE[1], WAR_EDGE[2], WAR_EDGE[3], 0.55)
+		local tb2 = tray:CreateTexture(nil, "BORDER", nil, 1); tb2:SetAllPoints(); tb2:SetColorTexture(0.05, 0.04, 0.03, 1)
+		local shade = tray:CreateTexture(nil, "BORDER", nil, 2); shade:SetPoint("TOPLEFT"); shade:SetPoint("TOPRIGHT"); shade:SetHeight(4)
+		shade:SetColorTexture(0, 0, 0, 0.5)
+		tray.label = Text(tray, "GameFontHighlightSmall", DIM[1], DIM[2], DIM[3]); tray.label:SetPoint("LEFT", 10, 0); tray.label:SetText("Your sets:")
+		list.tray = tray
+		local fc = FAC_COLOR[FacKey()]
+		for k = 1, 3 do
+			local b = CreateFrame("Button", nil, tray)
+			b:SetSize(100, 18); b:SetPoint("LEFT", 78 + (k - 1) * 102, 0)
+			b.fill = b:CreateTexture(nil, "ARTWORK"); b.fill:SetAllPoints()
+			b.fill:SetColorTexture(1, 1, 1, 1)
+			pcall(b.fill.SetGradient, b.fill, "VERTICAL", CreateColor(fc[1] * 0.45, fc[2] * 0.45, fc[3] * 0.45, 1), CreateColor(fc[1] * 0.75, fc[2] * 0.75, fc[3] * 0.75, 1))
+			b.edge = b:CreateTexture(nil, "ARTWORK", nil, -1); b.edge:SetPoint("TOPLEFT", -1, 1); b.edge:SetPoint("BOTTOMRIGHT", 1, -1)
+			b.edge:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.55)
+			if k > 1 then
+				local sep = tray:CreateTexture(nil, "ARTWORK"); sep:SetSize(1, 12); sep:SetPoint("RIGHT", b, "LEFT", -1, 0)
+				sep:SetColorTexture(WAR_EDGE[1], WAR_EDGE[2], WAR_EDGE[3], 0.8); b.sep = sep
+			end
+			b.label = Text(b, "GameFontHighlightSmall"); b.label:SetPoint("CENTER", 0, 0)
+			local hl = b:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(); hl:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.08)
+			function b:SetText(t) self.label:SetText(t) end
+			function b:SetActive(on)
+				self.on = on
+				self.fill:SetShown(on); self.edge:SetShown(on)
+				if on then self.label:SetTextColor(1, 1, 1) else self.label:SetTextColor(GOLD[1] * 0.85, GOLD[2] * 0.85, GOLD[3] * 0.85) end
+			end
+			b:SetScript("OnClick", function(self)
+				pcall(PlaySound, SOUNDKIT and SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON or 856)
+				gp.set = self.setIndex; list.offset = 0; BGS.Refresh()
+			end)
+			list.sets[k] = b
+		end
+		list.groupNote = Text(list, "GameFontHighlightSmall", DIM[1], DIM[2], DIM[3]); list.groupNote:SetPoint("TOPLEFT", 16, -72)
+		list.groupNote:SetWidth(LIST_W - 32); list.groupNote:SetJustifyH("LEFT"); list.groupNote:SetWordWrap(false)
+		local hdr = Text(list, "GameFontDisableSmall"); hdr:SetPoint("TOPLEFT", 20, -96); hdr:SetText("Item")
+		local hdr2 = Text(list, "GameFontDisableSmall"); hdr2:SetPoint("TOPLEFT", 14 + 314, -96); hdr2:SetText("Cost")
+		local hdr3 = Text(list, "GameFontDisableSmall"); hdr3:SetPoint("TOPRIGHT", -26, -96); hdr3:SetText("Status")
+		local rowW = LIST_W - 28 - 14
+		list.rows = {}
+		for i = 1, ROWS do
+			local r = CreateFrame("Button", nil, list)
+			r:SetSize(rowW, ROW_H - 3); r:SetPoint("TOPLEFT", 14, -110 - (i - 1) * ROW_H)
+			r:RegisterForClicks("LeftButtonUp")
+			r.bg = r:CreateTexture(nil, "BACKGROUND"); r.bg:SetAllPoints(); r.bg:SetColorTexture(0.95, 0.80, 0.55, i % 2 == 0 and 0.045 or 0)
+			r.sel = r:CreateTexture(nil, "BACKGROUND", nil, 1); r.sel:SetAllPoints(); r.sel:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.16); r.sel:Hide()
+			local hlt = r:CreateTexture(nil, "HIGHLIGHT"); hlt:SetAllPoints(); hlt:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.10)
+			r.icon = r:CreateTexture(nil, "ARTWORK"); r.icon:SetSize(22, 22); r.icon:SetPoint("LEFT", 6, 0)
+			r.ring = War() and RoundIcon(r, r.icon, 22) or nil
+			r.name = Text(r, "GameFontHighlightSmall"); r.name:SetPoint("TOPLEFT", 38, -2)
+			r.name:SetWidth(272); r.name:SetJustifyH("LEFT"); r.name:SetWordWrap(false)
+			r.sub = Text(r, "GameFontDisableSmall"); r.sub:SetPoint("TOPLEFT", r.name, "BOTTOMLEFT", 0, -1)
+			r.sub:SetWidth(272); r.sub:SetJustifyH("LEFT"); r.sub:SetWordWrap(false)
+			r.cost = Text(r, "GameFontHighlightSmall"); r.cost:SetPoint("LEFT", 314, 0)
+			r.cost:SetWidth(124); r.cost:SetJustifyH("LEFT"); r.cost:SetWordWrap(false)
+			r.pill = Pill(r, 16); r.pill:SetPoint("RIGHT", -4, 0)
+			r:SetScript("OnClick", function(self)
+				if not self.itemID then return end
+				if IsModifiedClick and IsModifiedClick() and self.link and HandleModifiedItemClick then HandleModifiedItemClick(self.link) return end
+				local db, guid = BGS.db, UnitGUID("player")
+				db.gearGoal = db.gearGoal or {}
+				db.gearGoal[guid] = (db.gearGoal[guid] ~= self.itemID) and self.itemID or nil
+				BGS.Refresh()
+			end)
+			r:SetScript("OnEnter", function(self)
+				if not self.itemID then return end
+				GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+				if not pcall(GameTooltip.SetItemByID, GameTooltip, self.itemID) then GameTooltip:SetText(self.fullName or "") end
+				GameTooltip:AddLine("Click to make this your goal.", GOLD[1], GOLD[2], GOLD[3])
+				GameTooltip:Show()
+			end)
+			r:SetScript("OnLeave", function() GameTooltip:Hide() end)
+			list.rows[i] = r
+		end
+		list.empty = Text(list, "GameFontDisable"); list.empty:SetPoint("CENTER", 0, -20); list.empty:SetWidth(LIST_W - 60)
+		list.note = Text(list, "GameFontHighlightSmall", DIM[1], DIM[2], DIM[3])
+		list.note:SetPoint("BOTTOMLEFT", 14, 27); list.note:SetWidth(LIST_W - 28); list.note:SetJustifyH("LEFT"); list.note:SetWordWrap(false)
+		list.hint = Text(list, "GameFontHighlightSmall", GOLD[1], GOLD[2], GOLD[3])
+		list.hint:SetPoint("BOTTOMLEFT", 14, 11); list.hint:SetWidth(LIST_W - 28); list.hint:SetJustifyH("LEFT"); list.hint:SetWordWrap(false)
+		list.offset = 0
+		local function Wheel(_, delta)
+			list.offset = math.max(0, math.min((list.total or 0) - ROWS, (list.offset or 0) - delta * 2))
+			BGS.Refresh()
+		end
+		list:EnableMouseWheel(true)
+		list:SetScript("OnMouseWheel", Wheel)
+		local sb = CreateFrame("Slider", nil, list)
+		sb:SetOrientation("VERTICAL")
+		sb:SetSize(8, ROWS * ROW_H - 3); sb:SetPoint("TOPLEFT", 14 + rowW + 6, -110)
+		local track = sb:CreateTexture(nil, "BACKGROUND"); track:SetAllPoints(); track:SetColorTexture(0, 0, 0, 0.45)
+		local edge = sb:CreateTexture(nil, "BORDER"); edge:SetPoint("TOPLEFT", -1, 1); edge:SetPoint("BOTTOMRIGHT", 1, -1)
+		edge:SetColorTexture(WAR_EDGE[1], WAR_EDGE[2], WAR_EDGE[3], 0.8)
+		local thumb = sb:CreateTexture(nil, "OVERLAY"); thumb:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.85); thumb:SetSize(8, 40)
+		sb:SetThumbTexture(thumb); sb.thumb = thumb
+		sb:SetMinMaxValues(0, 1); sb:SetValueStep(1)
+		if sb.SetObeyStepOnDrag then sb:SetObeyStepOnDrag(true) end
+		sb:SetScript("OnValueChanged", function(_, v)
+			if list.syncing then return end
+			v = math.floor(v + 0.5)
+			if v ~= list.offset then list.offset = v; BGS.Refresh() end
+		end)
+		sb:EnableMouseWheel(true); sb:SetScript("OnMouseWheel", Wheel)
+		sb:Hide()
+		list.scroll = sb
+		gp.list = list
+
+		-- right: your goal
+		local goal = Panel(gp, GOAL_W, 418, "Your Goal")
+		goal:SetPoint("TOPLEFT", list, "TOPRIGHT", 12, 0)
+		local IW = GOAL_W - 28
+		goal.icon = goal:CreateTexture(nil, "ARTWORK"); goal.icon:SetSize(40, 40); goal.icon:SetPoint("TOPLEFT", 20, -42)
+		goal.ring = War() and RoundIcon(goal, goal.icon, 40) or nil
+		goal.name = Text(goal, "GameFontNormal"); goal.name:SetPoint("TOPLEFT", 76, -42)
+		goal.name:SetWidth(GOAL_W - 90); goal.name:SetJustifyH("LEFT"); goal.name:SetWordWrap(true); if goal.name.SetMaxLines then goal.name:SetMaxLines(2) end
+		goal.sub = Text(goal, "GameFontHighlightSmall", DIM[1], DIM[2], DIM[3]); goal.sub:SetPoint("TOPLEFT", goal.name, "BOTTOMLEFT", 0, -4)
+		goal.sub:SetWidth(GOAL_W - 90); goal.sub:SetJustifyH("LEFT"); goal.sub:SetWordWrap(false)
+		-- hover the icon or name for the item's tooltip; shift-click links it in chat
+		goal.hover = CreateFrame("Button", nil, goal)
+		goal.hover:SetPoint("TOPLEFT", 14, -36); goal.hover:SetSize(GOAL_W - 28, 52)
+		goal.hover:SetScript("OnEnter", function(self)
+			if not goal.itemID then return end
+			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+			if not pcall(GameTooltip.SetItemByID, GameTooltip, goal.itemID) then GameTooltip:SetText(goal.name:GetText() or "") end
+			GameTooltip:Show()
+		end)
+		goal.hover:SetScript("OnLeave", function() GameTooltip:Hide() end)
+		goal.hover:SetScript("OnClick", function()
+			if goal.link and IsModifiedClick and IsModifiedClick() and HandleModifiedItemClick then HandleModifiedItemClick(goal.link) end
+		end)
+		goal.bars = {}
+		for i = 1, 2 do
+			local y = -98 - (i - 1) * 36
+			local l = Text(goal, "GameFontHighlightSmall"); l:SetPoint("TOPLEFT", 14, y)
+			local v = Text(goal, "GameFontHighlightSmall"); v:SetPoint("TOPRIGHT", -14, y); v:SetJustifyH("RIGHT")
+			local b = Bar(goal, IW, 10); b:SetPoint("TOPLEFT", 14, y - 16)
+			goal.bars[i] = { l = l, v = v, b = b }
+		end
+		goal.head = Text(goal, "GameFontNormal", GOLD[1], GOLD[2], GOLD[3]); goal.head:SetPoint("TOPLEFT", 14, -170)
+		-- what's needed: one row each (icon, a white headline with the amount in color, a dim pace line)
+		goal.need = {}
+		for i = 1, 4 do
+			local n = {}
+			n.icon = goal:CreateTexture(nil, "ARTWORK"); n.icon:SetSize(18, 18)
+			if i == 1 then n.icon:SetPoint("TOPLEFT", goal.head, "BOTTOMLEFT", 0, -9)
+			else n.icon:SetPoint("TOPLEFT", goal.need[i - 1].detail, "BOTTOMLEFT", -26, -9) end
+			n.title = Text(goal, "GameFontHighlight"); n.title:SetPoint("TOPLEFT", n.icon, "TOPRIGHT", 8, 1)
+			n.title:SetWidth(IW - 26); n.title:SetJustifyH("LEFT"); n.title:SetWordWrap(false)
+			n.detail = Text(goal, "GameFontHighlightSmall", DIM[1], DIM[2], DIM[3]); n.detail:SetPoint("TOPLEFT", n.title, "BOTTOMLEFT", 0, -3)
+			n.detail:SetWidth(IW - 26); n.detail:SetJustifyH("LEFT"); n.detail:SetWordWrap(true)
+			goal.need[i] = n
+		end
+		goal.setL = Text(goal, "GameFontNormalSmall", GOLD[1], GOLD[2], GOLD[3]); goal.setL:SetPoint("BOTTOMLEFT", 14, 114)
+		goal.dots = {}
+		for i = 1, 6 do
+			local d = goal:CreateTexture(nil, "ARTWORK"); d:SetSize(12, 12); d:SetPoint("BOTTOMLEFT", 14 + (i - 1) * 17, 96)
+			goal.dots[i] = d
+		end
+		goal.setN = Text(goal, "GameFontHighlightSmall", DIM[1], DIM[2], DIM[3]); goal.setN:SetPoint("BOTTOMLEFT", 124, 96)
+		goal.upL = Text(goal, "GameFontNormalSmall", 0.78, 0.55, 1); goal.upL:SetPoint("BOTTOMLEFT", 14, 74); goal.upL:SetText("Epic Upgrade")
+		goal.up = Text(goal, "GameFontHighlightSmall", DIM[1], DIM[2], DIM[3]); goal.up:SetPoint("TOPLEFT", goal.upL, "BOTTOMLEFT", 0, -3)
+		goal.up:SetWidth(IW); goal.up:SetJustifyH("LEFT"); goal.up:SetWordWrap(true)
+		goal.clear = ActionButton(goal, "Clear Goal", 110, 22); goal.clear:SetPoint("BOTTOMLEFT", 14, 12)
+		goal.clear:SetScript("OnClick", function()
+			local db = BGS.db
+			if db.gearGoal then db.gearGoal[UnitGUID("player")] = nil end
+			BGS.Refresh()
+		end)
+		goal.empty = Text(goal, "GameFontDisable"); goal.empty:SetPoint("CENTER", 0, 0); goal.empty:SetWidth(IW - 20)
+		goal.empty:SetText("Click an item on the left to make it your goal. EverBGStats shows what's missing and how many battlegrounds it takes at your pace.")
+		gp.goal = goal
+		return gp
+	end
+
+	local function SetMarks(gp, have)
+		for _, c in ipairs(gp.strip.marks) do
+			local n = have[c.key] or 0
+			c.icon:SetTexture(MarkIcon(c.key))
+			c.count:SetText(n .. "|cff8c8c99 / " .. BGS.MARK_CAP .. "|r")
+			if n >= BGS.MARK_CAP then
+				c.count:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
+				c.label:SetText("Capped - spend some"); c.label:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
+			else
+				c.count:SetTextColor(1, 1, 1)
+				c.label:SetText(BGS.MARK_BY_KEY[c.key].map); c.label:SetTextColor(DIM[1], DIM[2], DIM[3])
+			end
+		end
+	end
+
+	local function RefreshGoal(gp, have, farm)
+		local goal = gp.goal
+		local id = BGS.db.gearGoal and BGS.db.gearGoal[UnitGUID("player")]
+		local e
+		if id then for _, x in ipairs(BGS.GearAll()) do if x.id == id then e = x break end end end
+		local show = e ~= nil
+		for _, k in ipairs({ "icon", "name", "sub", "head", "clear" }) do goal[k]:SetShown(show) end
+		for _, n in ipairs(goal.need) do n.icon:SetShown(false); n.title:SetShown(false); n.detail:SetShown(false) end
+		if goal.ring then goal.ring:SetShown(show) end
+		goal.empty:SetShown(not show)
+		goal.hover:SetShown(show)
+		if not show then goal.itemID, goal.link = nil, nil end
+		local armor = show and e.group == "armor"
+		goal.setL:SetShown(armor); goal.setN:SetShown(armor); goal.upL:SetShown(armor); goal.up:SetShown(armor)
+		for _, d in ipairs(goal.dots) do d:SetShown(armor) end
+		if not show then for _, b in ipairs(goal.bars) do b.l:Hide(); b.v:Hide(); b.b:Hide() end return end
+
+		local name, q, icon, loc, link = BGS.GearInfo(e.id)
+		local qc = QColor(q)
+		goal.itemID, goal.link = e.id, link
+		goal.icon:SetTexture(icon or "Interface\\Icons\\INV_Misc_QuestionMark")
+		if goal.ring then goal.ring:Tint(qc) end
+		goal.name:SetText(name or "Loading..."); goal.name:SetTextColor(qc[1], qc[2], qc[3])
+		goal.sub:SetText(SubText(e, loc, true))
+		local st = BGS.GearStatus(e, have)
+		-- bars: marks, honor
+		local bars = {}
+		if e.mark and (e.marks or 0) > 0 then
+			local m = BGS.MARK_BY_KEY[e.mark]
+			bars[#bars + 1] = { m.map .. " Marks", have[e.mark] or 0, e.marks, MARK_TINT[e.mark] }
+		end
+		if (e.honor or 0) > 0 then bars[#bars + 1] = { "Honor", have.honor or 0, e.honor, GOLD } end
+		for i, b in ipairs(goal.bars) do
+			local d = bars[i]
+			b.l:SetShown(d ~= nil); b.v:SetShown(d ~= nil); b.b:SetShown(d ~= nil)
+			if d then
+				b.l:SetText(d[1])
+				b.v:SetText(Num(math.min(d[2], d[3])) .. " / " .. Num(d[3]))
+				local done = d[2] >= d[3]
+				if done then b.v:SetTextColor(GOOD[1], GOOD[2], GOOD[3]) else b.v:SetTextColor(1, 0.55, 0.45) end
+				b.b.bar:SetStatusBarColor(d[4][1], d[4][2], d[4][3])
+				b.b.bar:SetValue(math.min(1, d[2] / d[3]))
+				b.b.bar.text:SetText("")
+			end
+		end
+		-- what's still needed, with your pace
+		local rows = {}
+		local function Hex(c) return string.format("|cff%02x%02x%02x", c[1] * 255, c[2] * 255, c[3] * 255) end
+		if st.owned then
+			goal.head:SetText("You have this one"); goal.head:SetTextColor(GOOD[1], GOOD[2], GOOD[3])
+		elseif st.buy then
+			goal.head:SetText("You can buy this now"); goal.head:SetTextColor(GOOD[1], GOOD[2], GOOD[3])
+			local src = BGS.GearSource(e.group)
+			if src and src.npc then rows[#rows + 1] = { "Interface\\Icons\\INV_Misc_Coin_01", src.npc, src.zone or "" } end
+		else
+			goal.head:SetText("Still Needed"); goal.head:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
+			if st.rank then
+				local badge = string.format("Interface\\PvPRankBadges\\PvPRank%02d", st.rank)
+				rows[#rows + 1] = { badge, Hex(GOLD) .. "Rank " .. st.rank .. "|r  " .. BGS.RankName(st.rank, PlayerFaction()),
+					string.format("You're Rank %d. Overview shows your rank pace.", have.rank or 0) }
+			end
+			if st.marks then
+				local m = BGS.MARK_BY_KEY[e.mark]
+				local w = math.ceil(st.marks / BGS.MARK_WIN)
+				rows[#rows + 1] = { MarkIcon(e.mark), Hex(MARK_TINT[e.mark]) .. st.marks .. "|r more " .. m.map .. " marks",
+					string.format("%d %s or %d %s", w, w == 1 and "win" or "wins", st.marks, st.marks == 1 and "loss" or "losses") }
+			end
+			if st.honor then
+				local detail = "Play a few battlegrounds to see your pace."
+				if farm and farm.perMatch > 0 then
+					local n = math.ceil(st.honor / farm.perMatch)
+					detail = string.format("About %d %s %s (%s at your pace)", n, farm.map, n == 1 and "match" or "matches", Hours(st.honor / farm.hph * 3600))
+				end
+				rows[#rows + 1] = { HonorIcon(), Hex(GOLD) .. Num(st.honor) .. "|r more honor", detail }
+			end
+			if st.copper then rows[#rows + 1] = { "Interface\\MoneyFrame\\UI-GoldIcon", "Plus " .. Money(e.copper), "Paid in gold with the honor" } end
+		end
+		for i, n in ipairs(goal.need) do
+			local r = rows[i]
+			n.icon:SetShown(r ~= nil); n.title:SetShown(r ~= nil); n.detail:SetShown(r ~= nil)
+			if r then
+				if not pcall(n.icon.SetTexture, n.icon, r[1]) then n.icon:SetTexture("Interface\\Icons\\INV_Misc_QuestionMark") end
+				n.title:SetText(r[2]); n.detail:SetText(r[3])
+			end
+		end
+		if armor then
+			local set = {}
+			for _, x in ipairs(BGS.GearItems("armor", e.set)) do if BGS.SET_SLOTS[x.slot] then set[#set + 1] = x end end
+			local own = 0
+			for _, x in ipairs(set) do if BGS.Owns(x.id) then own = own + 1 end end
+			goal.setL:SetText((e.setName or "Premier") .. " Set Bonus")
+			for i, d in ipairs(goal.dots) do
+				if i <= own then d:SetColorTexture(qc[1], qc[2], qc[3], 1) else d:SetColorTexture(0.12, 0.09, 0.06, 1) end
+			end
+			goal.setN:SetText(string.format("%d of 6  (not wrists, waist)", own))
+			goal.setN:SetWidth(GOAL_W - 138); goal.setN:SetWordWrap(false)
+			local seal
+			for _, x in ipairs(BGS.GearItems("seal")) do if x.slot == e.slot then seal = x end end
+			if seal then
+				goal.up:SetText(string.format("Emboldened %s Seal (%s honor, Rank %d) turns this piece Epic.", BGS.SEAL_NAMES[e.slot] or "", Num(seal.honor), seal.rank or 0))
+			else
+				goal.up:SetText("A Premier Emboldened Seal turns this piece Epic.")
+			end
+		end
+	end
+
+	function RefreshGear(gp)
+		local have = BGS.GearHave()
+		local farm = BestFarm()
+		local strip, list = gp.strip, gp.list
+		-- honor + marks
+		local cap = select(2, BGS.Currency(BGS.HONOR_ID))
+		cap = (cap and cap > 0) and cap or 25000
+		strip.farmData = farm
+		strip.honor:SetText(Num(have.honor))
+		strip.honorL:SetText("honor held of " .. Num(cap))
+		strip.bar.bar:SetValue(math.min(1, have.honor / cap)); strip.bar.bar.text:SetText("")
+		local near = have.honor >= cap * 0.9
+		strip.bar.bar:SetStatusBarColor(near and 1 or GOLD[1], near and 0.35 or GOLD[2], near and 0.3 or GOLD[3])
+		strip.farm:SetText(farm and ("Best farm: " .. farm.map) or "Win 3 marks, lose 1. Marks stop at " .. BGS.MARK_CAP .. ".")
+		SetMarks(gp, have)
+
+		-- group + set buttons
+		for _, b in ipairs(list.groups) do b:SetActive(b.key == gp.group) end
+		local sets = BGS.GearSets()
+		local okSet = false
+		for _, s in ipairs(sets) do if s.index == gp.set then okSet = true end end
+		if not okSet then gp.set = sets[1] and sets[1].index end
+		local showSets = gp.group == "armor" and #sets > 1
+		for k, b in ipairs(list.sets) do
+			local s = sets[k]
+			b:SetShown(showSets and s ~= nil)
+			if s then b.setIndex = s.index; b:SetText(s.name); b:SetActive(s.index == gp.set) end
+		end
+		local src = BGS.GearSource(gp.group)
+		local notes = {
+			armor = #sets == 1 and (sets[1].name .. " set for your class") or (#sets == 0 and "" or nil),
+			acc = "Cloaks and insignias, unlocked by rank",
+			weapon = "Rank 14 weapons: Grand Marshal / High Warlord",
+			seal = "Each seal turns a Premier piece Epic",
+		}
+		list.groupNote:SetText(notes[gp.group] or ""); list.groupNote:SetShown(not showSets)
+		list.tray:SetShown(showSets)
+
+		local items = gp.group == "armor" and (gp.set and BGS.GearItems("armor", gp.set) or {}) or BGS.GearItems(gp.group)
+		list.total = #items
+		list.offset = math.max(0, math.min(list.offset or 0, #items - ROWS))
+		local goalID = BGS.db.gearGoal and BGS.db.gearGoal[UnitGUID("player")]
+		local canBuy = 0
+		for _, e in ipairs(items) do local st = BGS.GearStatus(e, have); if st.buy and not st.owned then canBuy = canBuy + 1 end end
+		list.canBuy:SetText(canBuy > 0 and (canBuy .. " you can buy now") or "")
+		for i, r in ipairs(list.rows) do
+			local e = items[list.offset + i]
+			if e then
+				local name, q, icon, loc, link = BGS.GearInfo(e.id)
+				local qc = QColor(q)
+				r.itemID, r.link, r.fullName = e.id, link, name
+				r.icon:SetTexture(icon or "Interface\\Icons\\INV_Misc_QuestionMark")
+				if r.ring then r.ring:Tint(qc) end
+				r.name:SetText(name and (name:gsub("^Premier ", "Prem. ")) or "Loading...")
+				-- still too long (a few Rank 14 weapons): drop the prefix
+				if name and (r.name:GetStringWidth() or 0) > 272 then r.name:SetText((name:gsub("^Premier ", ""))) end; r.name:SetTextColor(qc[1], qc[2], qc[3])
+				r.sub:SetText(SubText(e, loc))
+				r.cost:SetText(CostText(e))
+				local txt, col = StatusText(BGS.GearStatus(e, have))
+				r.pill:Set(txt, col)
+				r.sel:SetShown(e.id == goalID)
+				r:Show()
+			else
+				r.itemID = nil
+				r:Hide()
+			end
+		end
+		if not BGS.HasGearData() and #items == 0 then
+			list.empty:SetText("Visit your faction's PvP vendors once and EverBGStats lists what they sell for honor and marks. (The EverBGStats_Data folder that comes with the download lists them for you.)")
+		elseif #items == 0 then
+			list.empty:SetText("Nothing listed here for your class yet.")
+		else
+			list.empty:SetText("")
+		end
+		list.empty:SetShown(#items == 0)
+		local sb = list.scroll
+		if #items > ROWS then
+			list.syncing = true
+			sb:SetMinMaxValues(0, #items - ROWS); sb:SetValue(list.offset)
+			list.syncing = nil
+			sb.thumb:SetHeight(math.max(18, sb:GetHeight() * ROWS / #items))
+			sb:Show()
+		else
+			sb:Hide()
+		end
+		if src and src.npc then
+			local how = src.builtin and "built-in list" or ("scanned " .. date("%b %d", src.at or time()))
+			local full = string.format("%s, %s  -  %s", src.npc, src.zone or "?", how)
+			list.note:SetText(full)
+			local ok, w = pcall(list.note.GetUnboundedStringWidth, list.note)
+			if ok and type(w) == "number" and w > (list.note:GetWidth() or LIST_W) then list.note:SetText(string.format("%s  -  %s", src.npc, how)) end
+		else
+			list.note:SetText("")
+		end
+		list.hint:SetText("Visit the vendor anytime to update this list.")
+		RefreshGoal(gp, have, farm)
+	end
 end
 
 -- =====================================================================
@@ -3911,6 +4480,15 @@ local function BuildSettings(p)
 	lh:SetPoint("TOPLEFT", 16, k.y - 6)
 	lh:SetText("Also in |cffe8b04bOptions > AddOns > EverBGStats|r.")
 	k:SetHeight(-k.y + 32)
+
+	-- Thank You: credit for the gear data, under the Look card
+	local t = Panel(p, CW, 100, "Thank You")
+	t:SetPoint("TOPLEFT", k, "BOTTOMLEFT", 0, -12)
+	local cr = Text(t, "GameFontHighlightSmall", DIM[1], DIM[2], DIM[3])
+	cr:SetPoint("TOPLEFT", 16, -44); cr:SetWidth(CW - 32); cr:SetJustifyH("LEFT"); cr:SetWordWrap(true); cr:SetSpacing(2)
+	cr:SetText("The Honor Gear lists are built from |cffffffffLootwise|r by Jamiea (GPLv2), shipped in the separate "
+		.. "EverBGStats_Data download under the GPLv2. Thank you for mapping WoW Forever's PvP rewards.")
+	t:SetHeight(44 + math.max(28, cr:GetStringHeight() or 28) + 18)
 end
 
 local function RefreshSettings(p)

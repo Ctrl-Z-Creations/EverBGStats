@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: EverBGStats
-## Notes: Battleground history and stats: every match saved, a weekly report card, records, honor, rank and battleground reputation tracking. Type /bgs to open.
+## Notes: Battleground history and stats: every match saved, a weekly report card, records, honor, rank and battleground reputation tracking, and the honor and mark gear you can buy. Type /bgs to open.
 ## Version: @project-version@
 ## Author: Seth Sullivan
 ## IconTexture: Interface\Icons\Ability_DualWield
@@ -9,6 +9,7 @@
 ## X-Curse-Project-ID: 1837498
 ## X-Wago-ID: QN5JoP6B
 ## SavedVariables: EverBGStatsDB
+## OptionalDeps: EverBGStats_Data
 
 Libs\LibStub\LibStub.lua
 Libs\CallbackHandler-1.0\CallbackHandler-1.0.lua
@@ -18,6 +19,7 @@ Libs\LibDBIcon-1.0\LibDBIcon-1.0.lua
 Core.lua
 Stats.lua
 Recorder.lua
+Gear.lua
 UI.lua
 Minimap.lua
 Season.lua

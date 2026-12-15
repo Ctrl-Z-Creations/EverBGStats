@@ -1,5 +1,15 @@
 # EverBGStats
 
+## v1.2.0
+
+- **New: Honor Gear** (Honor, Rank & Rep > Honor Gear). Every Premier piece you can buy with honor and battleground marks, for your class and faction: armor sets, cloaks and insignias, Rank 14 weapons and the seals that turn a piece Epic. Each row shows the price and whether you can buy it, what's missing, or the rank it needs.
+- **Your marks:** Warsong Gulch, Arathi Basin, Alterac Valley and Darkspear Islands marks, each out of 30. Marks stop at 30, so a full one turns gold as a reminder to spend some.
+- **Your goal:** click an item to pin it and see how many wins (3 marks) or losses (1 mark) and how much honor it still takes, with the number of matches at your pace on your best honor battleground. Armor also shows your set bonus progress.
+- **Horde reputation rewards built in:** Warsong Outriders, The Defilers, Frostwolf Clan and Darkspear Raiders now show their rewards under Honor, Rank & Rep > Reputation before you visit their quartermasters. Visiting one still updates the list.
+- The **Reputation** reward prices are no longer cut off.
+- **Settings** has a Thank You section.
+- The gear lists come in a new `EverBGStats_Data` folder in the download (from Lootwise by Jamiea, GPLv2). Opening a PvP vendor updates the prices from the game.
+
 ## v1.1.2
 
 - The window is a little wider (60 px), and every tab uses the extra room.

@@ -1,5 +1,9 @@
 package-as: EverBGStats
 
+# the gear lists ship as their own addon folder (GPLv2, from Lootwise)
+move-folders:
+  EverBGStats/EverBGStats_Data: EverBGStats_Data
+
 manual-changelog:
   filename: CHANGELOG.md
   markup-type: markdown

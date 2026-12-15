@@ -114,6 +114,13 @@ local function BuildOptions()
 	hint:SetPoint("TOPLEFT", 20, -318)
 	hint:SetText("Type |cffe8b04b/bgs help|r in chat for every command.")
 
+	local th = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+	th:SetPoint("TOPLEFT", 20, -352); th:SetText("Thank You")
+	local cr = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	cr:SetPoint("TOPLEFT", th, "BOTTOMLEFT", 0, -6); cr:SetWidth(560); cr:SetJustifyH("LEFT"); cr:SetWordWrap(true)
+	cr:SetText("The Honor Gear lists are built from |cffffffffLootwise|r by Jamiea (GPLv2), shipped in the separate "
+		.. "EverBGStats_Data download under the GPLv2. Thank you for mapping WoW Forever's PvP rewards.")
+
 	function f.Sync()
 		if not BGS.db then return end
 		local val = BGS.SettingValues()

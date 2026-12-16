@@ -1,5 +1,10 @@
 # EverBGStats
 
+## v1.2.1
+
+- Logging in on an alt with fewer Rank Points no longer says "new PvP season detected" or restarts the season-week count. Rank Points are now tracked for each character on its own.
+- Past weeks show the right season week again: the season's start is now taken from the game's own week count, which also repairs it if an alt login had moved it.
+
 ## v1.2.0
 
 - **New: Honor Gear** (Honor, Rank & Rep > Honor Gear). Every Premier piece you can buy with honor and battleground marks, for your class and faction: armor sets, cloaks and insignias, Rank 14 weapons and the seals that turn a piece Epic. Each row shows the price and whether you can buy it, what's missing, or the rank it needs.
